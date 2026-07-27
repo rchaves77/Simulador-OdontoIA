@@ -43,17 +43,27 @@ export const LoginModal: React.FC<LoginModalProps> = ({
   onAddUser,
   onDeleteUser,
 }) => {
-  const [activeTab, setActiveTab] = useState<'quick' | 'login' | 'manage_owners'>('quick');
+  const [activeTab, setActiveTab] = useState<'login' | 'quick' | 'manage_owners'>('login');
+  const [isRegistering, setIsRegistering] = useState(false);
+  
+  // Login State
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
 
-  // Form state for creating a new Clinic Owner
+  // Self-Registration State
+  const [regName, setRegName] = useState('');
+  const [regEmail, setRegEmail] = useState('');
+  const [regPassword, setRegPassword] = useState('');
+  const [regRole, setRegRole] = useState<UserRole>('CLINIC_OWNER');
+  const [regClinicId, setRegClinicId] = useState(clinics[0]?.id || '');
+
+  // Form state for Super Admin creating a new Clinic Owner
   const [newOwnerName, setNewOwnerName] = useState('');
   const [newOwnerEmail, setNewOwnerEmail] = useState('');
   const [newOwnerPassword, setNewOwnerPassword] = useState('123456');
   const [newOwnerClinicId, setNewOwnerClinicId] = useState(clinics[0]?.id || '');
-  const [successMsg, setSuccessMsg] = useState('');
 
   if (!isOpen) return null;
 
@@ -67,14 +77,61 @@ export const LoginModal: React.FC<LoginModalProps> = ({
 
     if (found) {
       onLogin(found);
-      setSuccessMsg(`Bem-vindo, ${found.name}!`);
+      setSuccessMsg(`Login efetuado com sucesso! Bem-vindo(a), ${found.name}.`);
       setTimeout(() => {
         setSuccessMsg('');
         onClose();
-      }, 800);
+      }, 900);
     } else {
-      setErrorMsg('E-mail ou senha incorretos. Dica: use os atalhos ou a senha padrão "123".');
+      setErrorMsg('E-mail ou senha incorretos. Verifique as credenciais ou use os atalhos de login rápido.');
     }
+  };
+
+  const handleSelfRegister = (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg('');
+
+    if (!regName.trim() || !regEmail.trim() || !regPassword.trim()) {
+      setErrorMsg('Preencha todos os campos obrigatórios para criar sua conta.');
+      return;
+    }
+
+    const existing = users.find((u) => u.email.toLowerCase() === regEmail.trim().toLowerCase());
+    if (existing) {
+      setErrorMsg('Este e-mail já está cadastrado no sistema. Faça login com suas credenciais.');
+      return;
+    }
+
+    const newUserPayload = {
+      name: regName.trim(),
+      email: regEmail.trim().toLowerCase(),
+      password: regPassword.trim(),
+      role: regRole,
+      clinicId: regClinicId,
+    };
+
+    onAddUser(newUserPayload);
+
+    // Auto-login newly registered user
+    const autoUser: AppUser = {
+      ...newUserPayload,
+      id: `u_${Date.now()}`,
+      avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80',
+      createdAt: new Date().toISOString().split('T')[0],
+    };
+
+    onLogin(autoUser);
+    setSuccessMsg(`Conta criada com sucesso! Você está logado como ${autoUser.name}.`);
+    
+    // Reset form
+    setRegName('');
+    setRegEmail('');
+    setRegPassword('');
+
+    setTimeout(() => {
+      setSuccessMsg('');
+      onClose();
+    }, 1200);
   };
 
   const handleCreateOwner = (e: React.FormEvent) => {
@@ -330,47 +387,187 @@ export const LoginModal: React.FC<LoginModalProps> = ({
             </div>
           )}
 
-          {/* TAB 2: EMAIL / PASSWORD FORM */}
+          {/* TAB 1: EMAIL / PASSWORD LOGIN & SELF-REGISTRATION */}
           {activeTab === 'login' && (
-            <form onSubmit={handleCustomLogin} className="space-y-4 max-w-md mx-auto py-2">
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-700 block">E-mail Cadastrado</label>
-                <div className="relative">
-                  <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="exemplo: carlos@clinicadental.com.br"
-                    className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                    required
-                  />
-                </div>
+            <div className="space-y-5 max-w-md mx-auto py-1">
+              
+              {/* Toggle Login vs Register */}
+              <div className="flex bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-bold">
+                <button
+                  type="button"
+                  onClick={() => setIsRegistering(false)}
+                  className={`flex-1 py-2 rounded-lg transition-all ${
+                    !isRegistering ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'
+                  }`}
+                >
+                  Entrar com E-mail
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsRegistering(true)}
+                  className={`flex-1 py-2 rounded-lg transition-all ${
+                    isRegistering ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'
+                  }`}
+                >
+                  + Criar Nova Conta
+                </button>
               </div>
 
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-700 block">Senha de Acesso</label>
-                <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
-                  <input
-                    type="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Digite sua senha (padrão '123' ou 'admin')"
-                    className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                    required
-                  />
-                </div>
-              </div>
+              {!isRegistering ? (
+                /* LOGIN FORM */
+                <form onSubmit={handleCustomLogin} className="space-y-4">
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-700 block">E-mail Cadastrado</label>
+                    <div className="relative">
+                      <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                      <input
+                        type="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="ex: carlos@clinicadental.com.br"
+                        className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                        required
+                      />
+                    </div>
+                  </div>
 
-              <button
-                type="submit"
-                className="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-2"
-              >
-                <Key className="w-4 h-4 text-emerald-400" />
-                <span>Autenticar no Sistema</span>
-              </button>
-            </form>
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-700 block">Senha de Acesso</label>
+                    <div className="relative">
+                      <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                      <input
+                        type="password"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="Senha cadastrada (ex: 123 ou admin)"
+                        className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-2"
+                  >
+                    <Key className="w-4 h-4 text-emerald-400" />
+                    <span>Entrar no Sistema</span>
+                  </button>
+
+                  {/* List of demo emails for easy clicking */}
+                  <div className="pt-2 border-t border-slate-100">
+                    <p className="text-[11px] font-bold text-slate-500 mb-2">E-mails de Teste Cadastrados (Clique para preencher):</p>
+                    <div className="space-y-1.5">
+                      {users.map((u) => (
+                        <button
+                          key={u.id}
+                          type="button"
+                          onClick={() => {
+                            setEmail(u.email);
+                            setPassword(u.password || '123');
+                          }}
+                          className="w-full text-left p-2 rounded-lg bg-slate-50 hover:bg-emerald-50/60 border border-slate-200 hover:border-emerald-300 transition-all flex items-center justify-between text-xs group"
+                        >
+                          <div className="truncate">
+                            <span className="font-bold text-slate-800 group-hover:text-emerald-800">{u.name}</span>
+                            <span className="text-[10px] text-slate-500 block truncate">{u.email}</span>
+                          </div>
+                          <span className="text-[9px] uppercase font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 shrink-0">
+                            {u.role === 'SUPER_ADMIN' ? 'Super Admin' : u.role === 'CLINIC_OWNER' ? 'Dono' : 'Secretária'}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </form>
+              ) : (
+                /* SELF REGISTRATION FORM */
+                <form onSubmit={handleSelfRegister} className="space-y-3.5">
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-700 block">Seu Nome Completo *</label>
+                    <div className="relative">
+                      <User className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                      <input
+                        type="text"
+                        value={regName}
+                        onChange={(e) => setRegName(e.target.value)}
+                        placeholder="Ex: Dr. Fernando Albuquerque"
+                        className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-700 block">E-mail Comercial *</label>
+                    <div className="relative">
+                      <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                      <input
+                        type="email"
+                        value={regEmail}
+                        onChange={(e) => setRegEmail(e.target.value)}
+                        placeholder="Ex: fernando@odontoclinica.com"
+                        className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-700 block">Crie uma Senha *</label>
+                    <div className="relative">
+                      <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                      <input
+                        type="password"
+                        value={regPassword}
+                        onChange={(e) => setRegPassword(e.target.value)}
+                        placeholder="Digite sua senha de preferência"
+                        className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-slate-700 block">Perfil de Acesso</label>
+                      <select
+                        value={regRole}
+                        onChange={(e) => setRegRole(e.target.value as UserRole)}
+                        className="w-full p-2.5 rounded-xl border border-slate-300 text-xs bg-white text-slate-900"
+                      >
+                        <option value="CLINIC_OWNER">Dono da Clínica</option>
+                        <option value="SECRETARY">Secretária</option>
+                        <option value="SUPER_ADMIN">Super Admin Master</option>
+                      </select>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-slate-700 block">Clínica Vinculada</label>
+                      <select
+                        value={regClinicId}
+                        onChange={(e) => setRegClinicId(e.target.value)}
+                        className="w-full p-2.5 rounded-xl border border-slate-300 text-xs bg-white text-slate-900"
+                      >
+                        {clinics.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="w-full py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-2 mt-2"
+                  >
+                    <UserPlus className="w-4 h-4" />
+                    <span>Concluir Cadastro e Entrar</span>
+                  </button>
+                </form>
+              )}
+            </div>
           )}
 
           {/* TAB 3: SUPER ADMIN MANAGER - EXCLUSIVELY FOR SUPER ADMIN */}

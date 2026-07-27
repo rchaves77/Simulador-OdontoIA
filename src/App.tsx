@@ -410,7 +410,7 @@ export default function App() {
       {/* Footer */}
       <footer className="bg-slate-900 text-slate-400 py-6 text-center text-xs border-t border-slate-800">
         <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <p>© 2026 Simulador OdontoIA — Sistema Multiclínico de Treinamento e Análise por IA Gemini</p>
+          <p>© 2026 Simulador OdontoIA — Sistema Multiclínico de Treinamento e Análise por IA - Desenvolvido por Rômulo Chaves</p>
           <div className="flex items-center gap-4 text-slate-400">
             <button onClick={() => setActiveTab('theory')} className="hover:text-emerald-400">
               4 Regras de Ouro
