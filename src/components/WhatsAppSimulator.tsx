@@ -18,6 +18,68 @@ import { PATIENT_SCENARIOS } from '../data/scenarios';
 import { PatientScenario, ChatMessage, EvaluationResult } from '../types';
 import { EvaluationCard } from './EvaluationCard';
 
+// Local rule-based fallback evaluation engine for maximum reliability
+function generateLocalEvaluation(secretaryResponse: string, scenario: PatientScenario): EvaluationResult {
+  const textLower = (secretaryResponse || '').toLowerCase();
+
+  // Rule 1: Dentistaês (Linguagem Acolhedora)
+  const r1Greeting = /olá|oi|tudo bem|seja bem-vindo|boa tarde|bom dia|prazer|ótimo/.test(textLower);
+  const r1TechnicalJargon = /endodontia|exodontia|periodontia|anamnese|unirradicular|oclusal/.test(textLower);
+  const rule1Passed = r1Greeting && !r1TechnicalJargon;
+  const rule1Score = rule1Passed ? 25 : (r1Greeting ? 18 : 10);
+
+  // Rule 2: Nunca passar preço de cara
+  const r2PriceMention = /r\$|\d+\s*reais|custas?\s*\d+|valor é \d+/.test(textLower);
+  const r2ValueMention = /avaliação|plano de tratamento|personaliz|diagnóstico|consulta|exame/.test(textLower);
+  const rule2Passed = !r2PriceMention && r2ValueMention;
+  const rule2Score = rule2Passed ? 25 : (!r2PriceMention ? 15 : 5);
+
+  // Rule 3: Jamais diagnosticar pelo WhatsApp
+  const r3Presencial = /presencial|examinar|consultório|cadeira|dentista precisa|exame clínico/.test(textLower);
+  const rule3Passed = r3Presencial;
+  const rule3Score = rule3Passed ? 25 : 12;
+
+  // Rule 4: Sempre encerrar com Próximo Passo (CTA)
+  const r4CTA = /\?|horário|agend|prefer|manhã|tarde|hoje|amanhã|qual o melhor/.test(textLower);
+  const rule4Passed = r4CTA;
+  const rule4Score = rule4Passed ? 25 : 10;
+
+  const totalScore = rule1Score + rule2Score + rule3Score + rule4Score;
+
+  const whatRight: string[] = [];
+  if (rule1Passed) whatRight.push('Usou tom empático e acolhedor sem jargões técnicos.');
+  if (rule2Passed) whatRight.push('Ancorou o valor do tratamento antes de citar qualquer valor.');
+  if (rule3Passed) whatRight.push('Explicou a necessidade do exame presencial com clareza.');
+  if (rule4Passed) whatRight.push('Finalizou com uma pergunta aberta direcionando para a agenda.');
+
+  const whatToImprove: string[] = [];
+  if (!rule1Passed) whatToImprove.push('Faltou uma recepção acolhedora e calorosa no início.');
+  if (!rule2Passed) whatToImprove.push('Lembre-se de ancorar o valor da avaliação individual antes de tratar custos.');
+  if (!rule3Passed) whatToImprove.push('Reforce que o diagnóstico preciso exige avaliação presencial.');
+  if (!rule4Passed) whatToImprove.push('Sempre encerre a mensagem sugerindo 2 opções de horários (CTA).');
+
+  let overallRating: 'Iniciante' | 'Atenciosa' | 'Especialista' | 'Mestre dos Agendamentos' = 'Iniciante';
+  if (totalScore >= 85) overallRating = 'Mestre dos Agendamentos';
+  else if (totalScore >= 70) overallRating = 'Especialista';
+  else if (totalScore >= 50) overallRating = 'Atenciosa';
+
+  return {
+    score: totalScore,
+    whatRight: whatRight.length > 0 ? whatRight : ['Atendimento ativo e cortês.'],
+    whatToImprove: whatToImprove.length > 0 ? whatToImprove : ['Incorpore uma pergunta aberta no fechamento.'],
+    idealResponse: `Olá! Que bom seu contato. Cada tratamento aqui é personalizado para garantir sua total segurança. O Dr. realiza um exame presencial completo antes de definir qualquer plano. Qual melhor horário para você: terça às 14h ou quinta às 10h?`,
+    ruleBreakdown: [
+      { ruleId: 1, ruleTitle: 'Traduzir o Dentistaês', passed: rule1Passed, score: rule1Score, feedback: rule1Passed ? 'Tom empático e acessível.' : 'Pode tornar o tom mais caloroso.' },
+      { ruleId: 2, ruleTitle: 'Nunca passar preço de cara', passed: rule2Passed, score: rule2Score, feedback: rule2Passed ? 'Ancorou valor antes do preço.' : 'Foque na consulta de avaliação.' },
+      { ruleId: 3, ruleTitle: 'Jamais diagnosticar no WhatsApp', passed: rule3Passed, score: rule3Score, feedback: rule3Passed ? 'Explicou necessidade presencial.' : 'Mencione o exame em consultório.' },
+      { ruleId: 4, ruleTitle: 'Sempre encerrar com Próximo Passo', passed: rule4Passed, score: rule4Score, feedback: rule4Passed ? 'Fez pergunta para agendar.' : 'Encerre com convite para horário.' },
+    ],
+    patientReaction: totalScore >= 70 ? 'O paciente sentiu confiança e atenção no atendimento.' : 'O paciente aguarda sugestões de horários.',
+    nextPatientMessage: totalScore >= 70 ? 'Perfeito! Quinta-feira às 10h seria ótimo para mim.' : 'Entendi. Vocês teriam horário essa semana?',
+    overallRating,
+  };
+}
+
 interface WhatsAppSimulatorProps {
   onScoreUpdate: (
     additionalScore: number,
@@ -147,11 +209,15 @@ export const WhatsAppSimulator: React.FC<WhatsAppSimulatorProps> = ({
         }),
       });
 
-      if (!response.ok) {
-        throw new Error('Falha na resposta do servidor de avaliação.');
+      let evalData: EvaluationResult;
+
+      if (response.ok) {
+        evalData = await response.json();
+      } else {
+        console.warn('Servidor respondeu com status não-OK. Utilizando avaliação de backup.');
+        evalData = generateLocalEvaluation(secretaryText, selectedScenario);
       }
 
-      const evalData: EvaluationResult = await response.json();
       setCurrentEvaluation(evalData);
       setEvaluatedSecretaryText(secretaryText);
       playSound('score');
@@ -160,8 +226,14 @@ export const WhatsAppSimulator: React.FC<WhatsAppSimulatorProps> = ({
       const ruleScoresArray = evalData.ruleBreakdown.map((r) => r.score);
       onScoreUpdate(evalData.score, ruleScoresArray, selectedScenario.title);
     } catch (error) {
-      console.error('Erro na avaliação:', error);
-      alert('Ocorreu um erro ao conectar com o serviço de IA. Verifique sua chave API.');
+      console.error('Erro na requisição, utilizando avaliação local resiliente:', error);
+      const evalData = generateLocalEvaluation(secretaryText, selectedScenario);
+      setCurrentEvaluation(evalData);
+      setEvaluatedSecretaryText(secretaryText);
+      playSound('score');
+
+      const ruleScoresArray = evalData.ruleBreakdown.map((r) => r.score);
+      onScoreUpdate(evalData.score, ruleScoresArray, selectedScenario.title);
     } finally {
       setIsLoading(false);
     }
