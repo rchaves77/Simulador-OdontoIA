@@ -55,7 +55,7 @@ export interface ChatMessage {
 export interface PatientScenario {
   id: string;
   title: string;
-  category: 'Limpeza' | 'Urgência' | 'Aparelho' | 'Clareamento' | 'Implante' | 'Convênio';
+  category: 'Odontologia' | 'Fisioterapia' | 'Psicologia' | 'Geral / Convênios' | 'Limpeza' | 'Urgência' | 'Aparelho' | 'Clareamento' | 'Implante' | 'Convênio' | string;
   difficulty: 'Fácil' | 'Médio' | 'Avançado';
   patientName: string;
   patientAvatar: string;

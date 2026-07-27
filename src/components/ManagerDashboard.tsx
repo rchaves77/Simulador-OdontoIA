@@ -39,9 +39,10 @@ import {
   Cell, 
   Legend 
 } from 'recharts';
-import { UserStats, Clinic, SecretaryProfile, ImprovementSuggestion } from '../types';
+import { UserStats, Clinic, SecretaryProfile, ImprovementSuggestion, AppUser } from '../types';
 
 interface ManagerDashboardProps {
+  currentUser?: AppUser | null;
   userStats: UserStats;
   clinics: Clinic[];
   secretaries: SecretaryProfile[];
@@ -55,6 +56,7 @@ interface ManagerDashboardProps {
 }
 
 export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
+  currentUser,
   userStats,
   clinics,
   secretaries,
@@ -66,22 +68,46 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
   onUpdateSuggestionStatus,
   onResetAllData,
 }) => {
-  const [selectedClinicFilter, setSelectedClinicFilter] = useState<string>('all');
+  const isSuperAdmin = currentUser?.role === 'SUPER_ADMIN';
+  const defaultClinicId = currentUser?.clinicId || activeClinicId || clinics[0]?.id || 'all';
+
+  const [selectedClinicFilter, setSelectedClinicFilter] = useState<string>(() => {
+    if (!isSuperAdmin && defaultClinicId !== 'all') return defaultClinicId;
+    return 'all';
+  });
+
   const [severityFilter, setSeverityFilter] = useState<'Todas' | 'Alta' | 'Média' | 'Baixa'>('Todas');
   const [copiedDigest, setCopiedDigest] = useState(false);
   const [selectedSuggestionDetail, setSelectedSuggestionDetail] = useState<ImprovementSuggestion | null>(null);
 
   // Line Chart State for score evolution
-  const [lineChartSecId, setLineChartSecId] = useState<string>(activeSecretaryId || secretaries[0]?.id || '');
+  const [lineChartSecId, setLineChartSecId] = useState<string>('');
   const [showRuleBreakdownLines, setShowRuleBreakdownLines] = useState<boolean>(false);
 
-  // Active filter logic
-  const filteredSecretaries = selectedClinicFilter === 'all'
-    ? secretaries
-    : secretaries.filter((s) => s.clinicId === selectedClinicFilter);
+  // Effective clinic filter: non super-admins are strictly pinned to their clinic
+  const effectiveClinicFilter = (!isSuperAdmin && currentUser?.clinicId)
+    ? currentUser.clinicId
+    : (!isSuperAdmin && activeClinicId)
+    ? activeClinicId
+    : selectedClinicFilter;
 
-  // Selected Secretary for Line Chart
-  const selectedSecForChart = secretaries.find((s) => s.id === lineChartSecId) || filteredSecretaries[0] || secretaries[0];
+  // Active filter logic
+  const filteredSecretaries = effectiveClinicFilter === 'all'
+    ? secretaries
+    : secretaries.filter((s) => s.clinicId === effectiveClinicFilter);
+
+  // Selected Secretary for Line Chart (MUST be within filteredSecretaries)
+  const selectedSecForChart = filteredSecretaries.find((s) => s.id === lineChartSecId) 
+    || filteredSecretaries.find((s) => s.id === activeSecretaryId) 
+    || filteredSecretaries[0];
+
+  const filteredSuggestions = suggestions.filter((s) => {
+    const matchesClinic = effectiveClinicFilter === 'all' || s.clinicId === effectiveClinicFilter;
+    const matchesSeverity = severityFilter === 'Todas' || s.severity === severityFilter;
+    return matchesClinic && matchesSeverity;
+  });
+
+  const selectedClinicObj = clinics.find((c) => c.id === effectiveClinicFilter) || clinics[0];
 
   // Helper to construct Recharts score evolution timeline
   const getLineChartData = (sec: SecretaryProfile | undefined) => {
@@ -150,14 +176,6 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
   };
 
   const lineChartData = getLineChartData(selectedSecForChart);
-
-  const filteredSuggestions = suggestions.filter((s) => {
-    const matchesClinic = selectedClinicFilter === 'all' || s.clinicId === selectedClinicFilter;
-    const matchesSeverity = severityFilter === 'Todas' || s.severity === severityFilter;
-    return matchesClinic && matchesSeverity;
-  });
-
-  const selectedClinicObj = clinics.find((c) => c.id === selectedClinicFilter) || clinics[0];
 
   // Aggregated KPIs
   const totalSecretaries = filteredSecretaries.length;
@@ -243,24 +261,32 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
-            {/* Filter Dropdown */}
-            <div className="flex items-center gap-2 bg-slate-800/90 px-3 py-2 rounded-xl border border-slate-700 text-xs">
-              <Filter className="w-3.5 h-3.5 text-blue-400" />
-              <select
-                value={selectedClinicFilter}
-                onChange={(e) => setSelectedClinicFilter(e.target.value)}
-                className="bg-transparent text-white font-bold cursor-pointer focus:outline-none"
-              >
-                <option value="all" className="bg-slate-900">
-                  Todas as Clínicas ({clinics.length})
-                </option>
-                {clinics.map((c) => (
-                  <option key={c.id} value={c.id} className="bg-slate-900">
-                    {c.name}
+            {/* Filter Dropdown or Clinic Badge */}
+            {!isSuperAdmin && selectedClinicObj ? (
+              <div className="flex items-center gap-2 bg-slate-800/90 px-3.5 py-2 rounded-xl border border-blue-500/40 text-xs">
+                <Building2 className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                <span className="text-white font-bold">{selectedClinicObj.name}</span>
+                <span className="bg-blue-500/30 text-blue-300 text-[10px] font-extrabold px-1.5 py-0.5 rounded uppercase ml-1">Sua Clínica</span>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2 bg-slate-800/90 px-3 py-2 rounded-xl border border-slate-700 text-xs">
+                <Filter className="w-3.5 h-3.5 text-blue-400" />
+                <select
+                  value={selectedClinicFilter}
+                  onChange={(e) => setSelectedClinicFilter(e.target.value)}
+                  className="bg-transparent text-white font-bold cursor-pointer focus:outline-none"
+                >
+                  <option value="all" className="bg-slate-900">
+                    Todas as Clínicas ({clinics.length})
                   </option>
-                ))}
-              </select>
-            </div>
+                  {clinics.map((c) => (
+                    <option key={c.id} value={c.id} className="bg-slate-900">
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
 
             <button
               onClick={onOpenManageModal}

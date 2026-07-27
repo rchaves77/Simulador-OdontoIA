@@ -404,6 +404,7 @@ export default function App() {
 
         {activeTab === 'manager' && (
           <ManagerDashboard
+            currentUser={currentUser}
             userStats={userStats}
             clinics={clinics}
             secretaries={secretaries}
@@ -436,6 +437,7 @@ export default function App() {
 
       {/* Manage Profiles & Clinics Modal */}
       <ManageProfilesModal
+        currentUser={currentUser}
         isOpen={isManageModalOpen}
         onClose={() => setIsManageModalOpen(false)}
         clinics={clinics}

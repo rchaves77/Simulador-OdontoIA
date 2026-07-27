@@ -16,9 +16,10 @@ import {
   Building, 
   AlertCircle 
 } from 'lucide-react';
-import { Clinic, SecretaryProfile } from '../types';
+import { Clinic, SecretaryProfile, AppUser } from '../types';
 
 interface ManageProfilesModalProps {
+  currentUser?: AppUser | null;
   isOpen: boolean;
   onClose: () => void;
   clinics: Clinic[];
@@ -36,6 +37,7 @@ interface ManageProfilesModalProps {
 }
 
 export const ManageProfilesModal: React.FC<ManageProfilesModalProps> = ({
+  currentUser,
   isOpen,
   onClose,
   clinics,
@@ -51,8 +53,18 @@ export const ManageProfilesModal: React.FC<ManageProfilesModalProps> = ({
   onDeleteSecretary,
   onResetAllData,
 }) => {
+  const isSuperAdmin = currentUser?.role === 'SUPER_ADMIN';
+  const userClinicId = currentUser?.clinicId || activeClinicId;
+
   const [activeTab, setActiveTab] = useState<'secretaries' | 'clinics'>('secretaries');
-  const [selectedClinicFilter, setSelectedClinicFilter] = useState<string>(activeClinicId || clinics[0]?.id || 'all');
+  const [selectedClinicFilter, setSelectedClinicFilter] = useState<string>(() => {
+    if (!isSuperAdmin && userClinicId) return userClinicId;
+    return activeClinicId || clinics[0]?.id || 'all';
+  });
+
+  const effectiveClinicFilter = (!isSuperAdmin && userClinicId)
+    ? userClinicId
+    : selectedClinicFilter;
 
   // Form states for Clinic (Add/Edit)
   const [isAddingClinic, setIsAddingClinic] = useState(false);
@@ -81,9 +93,9 @@ export const ManageProfilesModal: React.FC<ManageProfilesModalProps> = ({
   if (!isOpen) return null;
 
   // Filtered secretaries
-  const filteredSecretaries = selectedClinicFilter === 'all'
+  const filteredSecretaries = effectiveClinicFilter === 'all'
     ? secretaries
-    : secretaries.filter((s) => s.clinicId === selectedClinicFilter);
+    : secretaries.filter((s) => s.clinicId === effectiveClinicFilter);
 
   // Avatar presets
   const AVATAR_PRESETS = [
