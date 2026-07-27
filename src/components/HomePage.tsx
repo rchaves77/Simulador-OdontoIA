@@ -20,12 +20,16 @@ import {
   BookOpen
 } from 'lucide-react';
 
+import { AppUser } from '../types';
+
 interface HomePageProps {
+  currentUser?: AppUser | null;
   onEnterSystem: (tab?: 'theory' | 'simulator' | 'manager') => void;
   onOpenLoginModal: () => void;
 }
 
 export const HomePage: React.FC<HomePageProps> = ({
+  currentUser,
   onEnterSystem,
   onOpenLoginModal,
 }) => {
@@ -58,6 +62,44 @@ Fico no aguardo do retorno!`;
 
   return (
     <div className="space-y-12 max-w-7xl mx-auto pb-12">
+      {/* LOGGED IN USER WELCOME BANNER */}
+      {currentUser && (
+        <div className="bg-emerald-900 text-white p-5 rounded-2xl border border-emerald-700 shadow-lg flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-emerald-500 text-slate-950 font-extrabold flex items-center justify-center text-sm border-2 border-white shadow-sm shrink-0">
+              {currentUser.name.charAt(0)}
+            </div>
+            <div>
+              <h3 className="font-extrabold text-white text-sm">
+                Sessão Ativa: {currentUser.name}
+              </h3>
+              <p className="text-xs text-emerald-200">
+                Você já está logado no sistema como <strong className="text-white">{currentUser.role === 'SUPER_ADMIN' ? 'Gestor Master' : currentUser.role === 'CLINIC_OWNER' ? 'Dono de Clínica' : 'Secretária'}</strong>.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            {(currentUser.role === 'SUPER_ADMIN' || currentUser.role === 'CLINIC_OWNER') && (
+              <button
+                onClick={() => onEnterSystem('manager')}
+                className="flex-1 sm:flex-initial px-5 py-2.5 bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-extrabold text-xs rounded-xl transition-all shadow-md flex items-center justify-center gap-2"
+              >
+                <BarChart3 className="w-4 h-4" />
+                <span>Ir para Painel do Gestor</span>
+              </button>
+            )}
+            <button
+              onClick={() => onEnterSystem('simulator')}
+              className="flex-1 sm:flex-initial px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs rounded-xl border border-slate-600 transition-all flex items-center justify-center gap-2"
+            >
+              <Zap className="w-4 h-4 text-amber-400" />
+              <span>Ir para Simulador WhatsApp</span>
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* HERO SECTION */}
       <section className="relative overflow-hidden rounded-3xl bg-slate-900 text-white p-8 sm:p-12 border border-slate-800 shadow-2xl">
         <div className="absolute -top-24 -right-24 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>
@@ -79,14 +121,25 @@ Fico no aguardo do retorno!`;
 
           {/* Action CTAs */}
           <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-4">
-            <button
-              onClick={onOpenLoginModal}
-              className="w-full sm:w-auto px-8 py-4 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm rounded-2xl shadow-lg shadow-emerald-500/25 transition-all flex items-center justify-center gap-2 group"
-            >
-              <Key className="w-5 h-5" />
-              <span>🔑 Acessar o Sistema / Fazer Login</span>
-              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-            </button>
+            {currentUser ? (
+              <button
+                onClick={() => onEnterSystem(currentUser.role === 'SECRETARY' ? 'simulator' : 'manager')}
+                className="w-full sm:w-auto px-8 py-4 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm rounded-2xl shadow-lg shadow-emerald-500/25 transition-all flex items-center justify-center gap-2 group"
+              >
+                <Zap className="w-5 h-5 text-slate-950" />
+                <span>Entrar no Sistema ({currentUser.name})</span>
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+              </button>
+            ) : (
+              <button
+                onClick={onOpenLoginModal}
+                className="w-full sm:w-auto px-8 py-4 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm rounded-2xl shadow-lg shadow-emerald-500/25 transition-all flex items-center justify-center gap-2 group"
+              >
+                <Key className="w-5 h-5" />
+                <span>🔑 Acessar o Sistema / Fazer Login</span>
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+              </button>
+            )}
 
             <button
               onClick={() => onEnterSystem('simulator')}

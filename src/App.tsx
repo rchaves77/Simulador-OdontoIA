@@ -317,6 +317,12 @@ export default function App() {
     if (user.secretaryId) {
       setActiveSecretaryId(user.secretaryId);
     }
+    // Redirect immediately away from landing banner to main system tab
+    if (user.role === 'SUPER_ADMIN' || user.role === 'CLINIC_OWNER') {
+      setActiveTab('manager');
+    } else {
+      setActiveTab('simulator');
+    }
   };
 
   const handleLogout = () => {
@@ -369,7 +375,8 @@ export default function App() {
       <main className="flex-1 p-4 sm:p-6 lg:p-8">
         {activeTab === 'home' && (
           <HomePage
-            onEnterSystem={(tab) => setActiveTab(tab || 'simulator')}
+            currentUser={currentUser}
+            onEnterSystem={(tab) => setActiveTab(tab || (currentUser?.role === 'SECRETARY' ? 'simulator' : 'manager'))}
             onOpenLoginModal={() => setIsLoginModalOpen(true)}
           />
         )}
