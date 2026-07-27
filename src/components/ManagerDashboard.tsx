@@ -209,14 +209,14 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
 📈 *Simulações Concluídas:* ${totalScenariosSimulated} casos
 
 *AERÊNCIAS ÀS 4 REGRAS DE OURO:*
-1️⃣ Linguagem Acolhedora (Dentistaês): ${ruleAverageData[0].score}%
+1️⃣ Linguagem Acolhedora (Linguagem Simples): ${ruleAverageData[0].score}%
 2️⃣ Valor Antes do Preço: ${ruleAverageData[1].score}%
 3️⃣ Limite do Diagnóstico: ${ruleAverageData[2].score}%
 4️⃣ Chamada para Ação (CTA Agendamento): ${ruleAverageData[3].score}%
 
 💡 *Sugestões Críticas de IA:* ${suggestions.length} pontos de atenção identificados no atendimento.
 
-*OdontoIA - Validação contínua de secretárias via Inteligência Artificial.*`;
+*Simulador IA para Clínicas - Validação contínua de atendimento via Inteligência Artificial.*`;
   };
 
   const handleCopyDigest = () => {
@@ -232,7 +232,7 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-2">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/20 text-blue-300 text-xs font-semibold border border-blue-500/30">
-              <BarChart3 className="w-3.5 h-3.5" /> Módulo Gestor: Visão Executiva do Dono da Clínica
+              <BarChart3 className="w-3.5 h-3.5" /> Módulo Gestor: Visão Executiva para Clínicas de Saúde
             </div>
             <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
               Dashboard de Melhorias Sugeridas por IA

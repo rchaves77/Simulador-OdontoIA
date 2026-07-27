@@ -15,7 +15,8 @@ import {
   Settings,
   Crown,
   Lock,
-  Key
+  Key,
+  LogOut
 } from 'lucide-react';
 import { UserStats, Clinic, SecretaryProfile, AppUser } from '../types';
 
@@ -31,6 +32,7 @@ interface HeaderProps {
   onSelectClinicAndSecretary: (clinicId: string, secretaryId: string) => void;
   onOpenManageModal: () => void;
   onOpenLoginModal: () => void;
+  onLogout?: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -45,6 +47,7 @@ export const Header: React.FC<HeaderProps> = ({
   onSelectClinicAndSecretary,
   onOpenManageModal,
   onOpenLoginModal,
+  onLogout,
 }) => {
   const currentClinic = clinics.find((c) => c.id === activeClinicId) || clinics[0];
   const currentSecretary = secretaries.find((s) => s.id === activeSecretaryId) || secretaries[0];
@@ -64,14 +67,14 @@ export const Header: React.FC<HeaderProps> = ({
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-lg font-bold tracking-tight text-white flex items-center gap-2">
-                Simulador OdontoIA
+                Simulador IA para Clínicas
               </h1>
               <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
                 Multiclínica Pro
               </span>
             </div>
             <p className="text-xs text-slate-400">
-              Treinador de Secretárias e Painel do Gestor Odontológico
+              Treinamento de Atendimento & Painel do Gestor (Odonto, Fisio, Psico)
             </p>
           </div>
         </div>
@@ -116,29 +119,53 @@ export const Header: React.FC<HeaderProps> = ({
             </select>
           </div>
 
-          {/* Login / Role Button */}
-          <button
-            onClick={onOpenLoginModal}
-            className={`px-3 py-1.5 rounded-xl flex items-center gap-1.5 font-bold transition-all shadow-sm border ${
-              currentUser?.role === 'SUPER_ADMIN'
-                ? 'bg-amber-500/20 text-amber-300 border-amber-500/40 hover:bg-amber-500/30'
-                : currentUser?.role === 'CLINIC_OWNER'
-                ? 'bg-blue-500/20 text-blue-300 border-blue-500/40 hover:bg-blue-500/30'
-                : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 hover:bg-emerald-500/30'
-            }`}
-            title="Sessão de Usuário e Controle de Acesso"
-          >
-            {currentUser?.role === 'SUPER_ADMIN' ? (
-              <Crown className="w-3.5 h-3.5 text-amber-400" />
-            ) : currentUser?.role === 'CLINIC_OWNER' ? (
-              <Building2 className="w-3.5 h-3.5 text-blue-400" />
-            ) : (
+          {/* Login / Role / Logout Section */}
+          {currentUser ? (
+            <div className="flex items-center gap-1.5">
+              <button
+                onClick={onOpenLoginModal}
+                className={`px-3 py-1.5 rounded-xl flex items-center gap-1.5 font-bold transition-all shadow-sm border ${
+                  currentUser.role === 'SUPER_ADMIN'
+                    ? 'bg-amber-500/20 text-amber-300 border-amber-500/40 hover:bg-amber-500/30'
+                    : currentUser.role === 'CLINIC_OWNER'
+                    ? 'bg-blue-500/20 text-blue-300 border-blue-500/40 hover:bg-blue-500/30'
+                    : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 hover:bg-emerald-500/30'
+                }`}
+                title="Sessão de Usuário e Troca de Conta"
+              >
+                {currentUser.role === 'SUPER_ADMIN' ? (
+                  <Crown className="w-3.5 h-3.5 text-amber-400" />
+                ) : currentUser.role === 'CLINIC_OWNER' ? (
+                  <Building2 className="w-3.5 h-3.5 text-blue-400" />
+                ) : (
+                  <Key className="w-3.5 h-3.5 text-emerald-400" />
+                )}
+                <span className="truncate max-w-[110px]">
+                  {currentUser.name}
+                </span>
+              </button>
+
+              {onLogout && (
+                <button
+                  onClick={onLogout}
+                  className="px-2.5 py-1.5 rounded-xl bg-red-500/20 hover:bg-red-500/30 text-red-300 border border-red-500/40 font-bold transition-all flex items-center gap-1 text-xs shadow-sm hover:text-white"
+                  title="Sair da conta (Logout)"
+                >
+                  <LogOut className="w-3.5 h-3.5 text-red-400" />
+                  <span>Sair</span>
+                </button>
+              )}
+            </div>
+          ) : (
+            <button
+              onClick={onOpenLoginModal}
+              className="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 font-bold transition-all shadow-sm flex items-center gap-1.5 text-xs"
+              title="Fazer Login no Sistema"
+            >
               <Key className="w-3.5 h-3.5 text-emerald-400" />
-            )}
-            <span className="truncate max-w-[120px]">
-              {currentUser ? currentUser.name : 'Entrar'}
-            </span>
-          </button>
+              <span>Entrar</span>
+            </button>
+          )}
 
           {/* Manage Profiles Trigger Button */}
           <button

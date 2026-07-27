@@ -369,6 +369,7 @@ export default function App() {
         onSelectClinicAndSecretary={handleSelectClinicAndSecretary}
         onOpenManageModal={() => setIsManageModalOpen(true)}
         onOpenLoginModal={() => setIsLoginModalOpen(true)}
+        onLogout={handleLogout}
       />
 
       {/* Main Content Body */}
@@ -378,6 +379,7 @@ export default function App() {
             currentUser={currentUser}
             onEnterSystem={(tab) => setActiveTab(tab || (currentUser?.role === 'SECRETARY' ? 'simulator' : 'manager'))}
             onOpenLoginModal={() => setIsLoginModalOpen(true)}
+            onLogout={handleLogout}
           />
         )}
 

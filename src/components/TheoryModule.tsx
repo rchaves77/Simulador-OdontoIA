@@ -52,7 +52,7 @@ export const TheoryModule: React.FC<TheoryModuleProps> = ({ onStartSimulation })
         <div className="absolute top-0 right-0 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>
         <div className="relative z-10 max-w-3xl space-y-4">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-semibold border border-emerald-500/30">
-            <Sparkles className="w-3.5 h-3.5" /> Módulo 1: Metodologia de Conversão Odontológica
+            <Sparkles className="w-3.5 h-3.5" /> Módulo 1: Metodologia de Conversão para Saúde e Clínicas
           </div>
           <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
             As 4 Regras de Ouro do Atendimento de Alta Performance no WhatsApp

@@ -130,12 +130,12 @@ app.post('/api/gemini/evaluate-response', async (req, res) => {
     }
 
     const promptText = `
-Você é o "Simulador e Treinador de Secretárias Odontológicas" de alta performance. Seu objetivo é avaliar rigorosamente a resposta da secretária de clínica odontológica em um diálogo de WhatsApp com um paciente real.
+Você é o "Simulador e Treinador de Secretárias e Atendentes para Clínicas de Saúde" (Odontologia, Fisioterapia, Psicologia, Medicina e Bem-Estar). Seu objetivo é avaliar rigorosamente a resposta da secretária/atendente em um diálogo de WhatsApp com um paciente real.
 
 REGRAS DE OURO DA CLÍNICA (Critérios de Avaliação):
-1. Traduzir o "Dentistaês": Usar linguagem simples, humana, empática e acolhedora. Evitar jargões técnicos frios. (Peso: 25 pts)
-2. Nunca passar preço de cara: Explicar o valor da avaliação individual e a personalização do diagnóstico antes de qualquer valor monetário. (Peso: 25 pts)
-3. Jamais diagnosticar pelo WhatsApp: Reforçar que cada caso é único e exige exame presencial pelo dentista com segurança. (Peso: 25 pts)
+1. Traduzir o "Técnicês" / Jargões: Usar linguagem simples, humana, empática e acolhedora. Evitar jargões técnicos frios. (Peso: 25 pts)
+2. Nunca passar preço de cara: Explicar o valor da avaliação individual e a personalização do atendimento antes de qualquer valor monetário. (Peso: 25 pts)
+3. Jamais diagnosticar pelo WhatsApp: Reforçar que cada paciente e caso é único e exige consulta ou exame presencial pelo especialista com segurança. (Peso: 25 pts)
 4. Sempre encerrar com o "Próximo Passo": Fazer uma Pergunta Aberta ou oferecer 2 opções claras de horários/dias para agendamento (CTA). (Peso: 25 pts)
 
 CENÁRIO ATUAL:
@@ -232,18 +232,18 @@ app.post('/api/gemini/script-assistant', async (req, res) => {
     const response = await ai.models.generateContent({
       model: 'gemini-3.6-flash',
       contents: `
-Você é um consultor especialista em Vendas e Atendimento para Secretárias Odontológicas.
+Você é um consultor especialista em Vendas e Atendimento para Secretárias e Atendentes de Clínicas de Saúde (Odontologia, Fisioterapia, Psicologia, Medicina e Especialidades).
 Sua missão é ensinar a secretária a responder dúvidas difíceis e objeções de pacientes pelo WhatsApp mantendo as 4 Regras de Ouro:
-1. Traduzir o Dentistaês (Linguagem acolhedora)
-2. Nunca passar preço de cara (Explicar o valor da avaliação)
-3. Jamais diagnosticar pelo WhatsApp (Avaliação presencial)
+1. Traduzir o Técnicês e Jargões (Linguagem simples, humana e acolhedora)
+2. Nunca passar preço de cara (Explicar o valor da avaliação individual)
+3. Jamais diagnosticar pelo WhatsApp (Consulta/avaliação presencial com o especialista)
 4. Sempre encerrar com Próximo Passo (Pergunta aberta / CTA de agendamento)
 
 Dúvida da Secretária: "${userQuestion}"
 
 Forneça uma resposta prática, encorajadora, estruturada com:
 1. Resposta Direta Recomendada para WhatsApp
-2. Por que essa resposta funciona (Técnica de vendas)
+2. Por que essa resposta funciona (Técnica de vendas e atendimento)
 3. Dica de ouro para o atendimento.
 `,
     });

@@ -1,6 +1,6 @@
 {
-  "name": "Simulador de Secretárias Odontológicas",
-  "description": "Plataforma multiclínica gamificada com gestão de secretárias, simulador WhatsApp via IA Gemini, gráficos de desempenho e dashboard de melhorias sugeridas para donos de clínicas.",
+  "name": "Simulador de Atendimento para Clínicas",
+  "description": "Plataforma multiclínica gamificada com gestão de secretárias para Odontologia, Fisioterapia, Psicologia e Medicina, simulador WhatsApp via IA Gemini e dashboard de desempenho para gestores.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

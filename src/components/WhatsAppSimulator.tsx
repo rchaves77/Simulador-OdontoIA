@@ -35,12 +35,12 @@ function generateLocalEvaluation(secretaryResponse: string, scenario: PatientSce
   const rule2Score = rule2Passed ? 25 : (!r2PriceMention ? 15 : 5);
 
   // Rule 3: Jamais diagnosticar pelo WhatsApp
-  const r3Presencial = /presencial|examinar|consultório|cadeira|dentista precisa|exame clínico/.test(textLower);
+  const r3Presencial = /presencial|examinar|consultório|cadeira|especialista|doutor|médico|fisioterapeuta|psicólogo|exame clínico|consulta/i.test(textLower);
   const rule3Passed = r3Presencial;
   const rule3Score = rule3Passed ? 25 : 12;
 
   // Rule 4: Sempre encerrar com Próximo Passo (CTA)
-  const r4CTA = /\?|horário|agend|prefer|manhã|tarde|hoje|amanhã|qual o melhor/.test(textLower);
+  const r4CTA = /\?|horário|agend|prefer|manhã|tarde|hoje|amanhã|qual o melhor/i.test(textLower);
   const rule4Passed = r4CTA;
   const rule4Score = rule4Passed ? 25 : 10;
 
@@ -48,14 +48,14 @@ function generateLocalEvaluation(secretaryResponse: string, scenario: PatientSce
 
   const whatRight: string[] = [];
   if (rule1Passed) whatRight.push('Usou tom empático e acolhedor sem jargões técnicos.');
-  if (rule2Passed) whatRight.push('Ancorou o valor do tratamento antes de citar qualquer valor.');
-  if (rule3Passed) whatRight.push('Explicou a necessidade do exame presencial com clareza.');
+  if (rule2Passed) whatRight.push('Ancorou o valor do atendimento antes de citar qualquer valor.');
+  if (rule3Passed) whatRight.push('Explicou a necessidade da consulta presencial com clareza.');
   if (rule4Passed) whatRight.push('Finalizou com uma pergunta aberta direcionando para a agenda.');
 
   const whatToImprove: string[] = [];
   if (!rule1Passed) whatToImprove.push('Faltou uma recepção acolhedora e calorosa no início.');
   if (!rule2Passed) whatToImprove.push('Lembre-se de ancorar o valor da avaliação individual antes de tratar custos.');
-  if (!rule3Passed) whatToImprove.push('Reforce que o diagnóstico preciso exige avaliação presencial.');
+  if (!rule3Passed) whatToImprove.push('Reforce que o diagnóstico preciso exige avaliação presencial com o especialista.');
   if (!rule4Passed) whatToImprove.push('Sempre encerre a mensagem sugerindo 2 opções de horários (CTA).');
 
   let overallRating: 'Iniciante' | 'Atenciosa' | 'Especialista' | 'Mestre dos Agendamentos' = 'Iniciante';
@@ -67,11 +67,11 @@ function generateLocalEvaluation(secretaryResponse: string, scenario: PatientSce
     score: totalScore,
     whatRight: whatRight.length > 0 ? whatRight : ['Atendimento ativo e cortês.'],
     whatToImprove: whatToImprove.length > 0 ? whatToImprove : ['Incorpore uma pergunta aberta no fechamento.'],
-    idealResponse: `Olá! Que bom seu contato. Cada tratamento aqui é personalizado para garantir sua total segurança. O Dr. realiza um exame presencial completo antes de definir qualquer plano. Qual melhor horário para você: terça às 14h ou quinta às 10h?`,
+    idealResponse: `Olá! Que bom seu contato. Cada atendimento é personalizado para garantir sua total segurança. Nosso especialista realiza uma avaliação individual completa antes de indicar o melhor protocolo. Qual o melhor dia para você: terça às 14h ou quinta às 10h?`,
     ruleBreakdown: [
-      { ruleId: 1, ruleTitle: 'Traduzir o Dentistaês', passed: rule1Passed, score: rule1Score, feedback: rule1Passed ? 'Tom empático e acessível.' : 'Pode tornar o tom mais caloroso.' },
+      { ruleId: 1, ruleTitle: 'Linguagem Simples & Acolhedora', passed: rule1Passed, score: rule1Score, feedback: rule1Passed ? 'Tom empático e acessível.' : 'Pode tornar o tom mais caloroso.' },
       { ruleId: 2, ruleTitle: 'Nunca passar preço de cara', passed: rule2Passed, score: rule2Score, feedback: rule2Passed ? 'Ancorou valor antes do preço.' : 'Foque na consulta de avaliação.' },
-      { ruleId: 3, ruleTitle: 'Jamais diagnosticar no WhatsApp', passed: rule3Passed, score: rule3Score, feedback: rule3Passed ? 'Explicou necessidade presencial.' : 'Mencione o exame em consultório.' },
+      { ruleId: 3, ruleTitle: 'Jamais diagnosticar no WhatsApp', passed: rule3Passed, score: rule3Score, feedback: rule3Passed ? 'Explicou necessidade presencial.' : 'Mencione a consulta presencial.' },
       { ruleId: 4, ruleTitle: 'Sempre encerrar com Próximo Passo', passed: rule4Passed, score: rule4Score, feedback: rule4Passed ? 'Fez pergunta para agendar.' : 'Encerre com convite para horário.' },
     ],
     patientReaction: totalScore >= 70 ? 'O paciente sentiu confiança e atenção no atendimento.' : 'O paciente aguarda sugestões de horários.',
