@@ -11,9 +11,12 @@ import {
   Award,
   ChevronDown,
   Users,
-  Settings
+  Settings,
+  Crown,
+  Lock,
+  Key
 } from 'lucide-react';
-import { UserStats, Clinic, SecretaryProfile } from '../types';
+import { UserStats, Clinic, SecretaryProfile, AppUser } from '../types';
 
 interface HeaderProps {
   activeTab: 'theory' | 'simulator' | 'gamification' | 'manager' | 'assistant';
@@ -23,8 +26,10 @@ interface HeaderProps {
   secretaries: SecretaryProfile[];
   activeClinicId: string;
   activeSecretaryId: string;
+  currentUser: AppUser | null;
   onSelectClinicAndSecretary: (clinicId: string, secretaryId: string) => void;
   onOpenManageModal: () => void;
+  onOpenLoginModal: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -35,8 +40,10 @@ export const Header: React.FC<HeaderProps> = ({
   secretaries,
   activeClinicId,
   activeSecretaryId,
+  currentUser,
   onSelectClinicAndSecretary,
   onOpenManageModal,
+  onOpenLoginModal,
 }) => {
   const currentClinic = clinics.find((c) => c.id === activeClinicId) || clinics[0];
   const currentSecretary = secretaries.find((s) => s.id === activeSecretaryId) || secretaries[0];
@@ -107,6 +114,30 @@ export const Header: React.FC<HeaderProps> = ({
               ))}
             </select>
           </div>
+
+          {/* Login / Role Button */}
+          <button
+            onClick={onOpenLoginModal}
+            className={`px-3 py-1.5 rounded-xl flex items-center gap-1.5 font-bold transition-all shadow-sm border ${
+              currentUser?.role === 'SUPER_ADMIN'
+                ? 'bg-amber-500/20 text-amber-300 border-amber-500/40 hover:bg-amber-500/30'
+                : currentUser?.role === 'CLINIC_OWNER'
+                ? 'bg-blue-500/20 text-blue-300 border-blue-500/40 hover:bg-blue-500/30'
+                : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 hover:bg-emerald-500/30'
+            }`}
+            title="Sessão de Usuário e Controle de Acesso"
+          >
+            {currentUser?.role === 'SUPER_ADMIN' ? (
+              <Crown className="w-3.5 h-3.5 text-amber-400" />
+            ) : currentUser?.role === 'CLINIC_OWNER' ? (
+              <Building2 className="w-3.5 h-3.5 text-blue-400" />
+            ) : (
+              <Key className="w-3.5 h-3.5 text-emerald-400" />
+            )}
+            <span className="truncate max-w-[120px]">
+              {currentUser ? currentUser.name : 'Entrar'}
+            </span>
+          </button>
 
           {/* Manage Profiles Trigger Button */}
           <button

@@ -1,3 +1,17 @@
+export type UserRole = 'SUPER_ADMIN' | 'CLINIC_OWNER' | 'SECRETARY';
+
+export interface AppUser {
+  id: string;
+  email: string;
+  password?: string;
+  name: string;
+  role: UserRole;
+  clinicId?: string; // Para Donos de Clínica e Secretárias
+  secretaryId?: string; // Para contas de Secretária
+  avatar?: string;
+  createdAt?: string;
+}
+
 export interface GoldenRule {
   id: number;
   title: string;

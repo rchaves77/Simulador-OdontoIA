@@ -6,16 +6,19 @@ import { GamificationView } from './components/GamificationView';
 import { ManagerDashboard } from './components/ManagerDashboard';
 import { AiScriptAssistant } from './components/AiScriptAssistant';
 import { ManageProfilesModal } from './components/ManageProfilesModal';
+import { LoginModal } from './components/LoginModal';
 import { 
   Clinic, 
   SecretaryProfile, 
   ImprovementSuggestion, 
-  UserStats 
+  UserStats,
+  AppUser
 } from './types';
 import { 
   INITIAL_CLINICS, 
   INITIAL_SECRETARIES, 
-  INITIAL_SUGGESTIONS 
+  INITIAL_SUGGESTIONS,
+  INITIAL_USERS
 } from './data/mockDatabase';
 
 export default function App() {
@@ -23,7 +26,17 @@ export default function App() {
     'theory' | 'simulator' | 'gamification' | 'manager' | 'assistant'
   >('theory');
 
-  // Persistence State for Clinics, Secretaries, Suggestions
+  // Persistence State for Users, Clinics, Secretaries, Suggestions
+  const [users, setUsers] = useState<AppUser[]>(() => {
+    const saved = localStorage.getItem('odonto_users');
+    return saved ? JSON.parse(saved) : INITIAL_USERS;
+  });
+
+  const [currentUser, setCurrentUser] = useState<AppUser | null>(() => {
+    const saved = localStorage.getItem('odonto_current_user');
+    return saved ? JSON.parse(saved) : INITIAL_USERS[0]; // Default to Super Admin Master
+  });
+
   const [clinics, setClinics] = useState<Clinic[]>(() => {
     const saved = localStorage.getItem('odonto_clinics');
     return saved ? JSON.parse(saved) : INITIAL_CLINICS;
@@ -43,10 +56,23 @@ export default function App() {
   const [activeClinicId, setActiveClinicId] = useState<string>(() => clinics[0]?.id || 'c1');
   const [activeSecretaryId, setActiveSecretaryId] = useState<string>(() => secretaries[0]?.id || 's1');
 
-  // Modal open state
+  // Modal open states
   const [isManageModalOpen, setIsManageModalOpen] = useState(false);
+  const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
 
   // Sync to LocalStorage
+  useEffect(() => {
+    localStorage.setItem('odonto_users', JSON.stringify(users));
+  }, [users]);
+
+  useEffect(() => {
+    if (currentUser) {
+      localStorage.setItem('odonto_current_user', JSON.stringify(currentUser));
+    } else {
+      localStorage.removeItem('odonto_current_user');
+    }
+  }, [currentUser]);
+
   useEffect(() => {
     localStorage.setItem('odonto_clinics', JSON.stringify(clinics));
   }, [clinics]);
@@ -235,6 +261,40 @@ export default function App() {
     }
   };
 
+  // User Account CRUD
+  const handleAddUser = (newUser: Omit<AppUser, 'id' | 'createdAt'>) => {
+    const id = `u_${Date.now()}`;
+    const userWithId: AppUser = {
+      ...newUser,
+      id,
+      avatar: newUser.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80',
+      createdAt: new Date().toISOString().split('T')[0],
+    };
+    setUsers((prev) => [...prev, userWithId]);
+  };
+
+  const handleDeleteUser = (userId: string) => {
+    setUsers((prev) => prev.filter((u) => u.id !== userId));
+    if (currentUser?.id === userId) {
+      const remaining = users.filter((u) => u.id !== userId);
+      setCurrentUser(remaining[0] || null);
+    }
+  };
+
+  const handleLogin = (user: AppUser) => {
+    setCurrentUser(user);
+    if (user.clinicId) {
+      setActiveClinicId(user.clinicId);
+    }
+    if (user.secretaryId) {
+      setActiveSecretaryId(user.secretaryId);
+    }
+  };
+
+  const handleLogout = () => {
+    setCurrentUser(null);
+  };
+
   // Toggle Improvement Suggestion Status
   const handleUpdateSuggestionStatus = (
     sugId: string,
@@ -250,6 +310,9 @@ export default function App() {
     localStorage.removeItem('odonto_clinics');
     localStorage.removeItem('odonto_secretaries');
     localStorage.removeItem('odonto_suggestions');
+    localStorage.removeItem('odonto_users');
+    setUsers(INITIAL_USERS);
+    setCurrentUser(INITIAL_USERS[0]);
     setClinics(INITIAL_CLINICS);
     setSecretaries(INITIAL_SECRETARIES);
     setSuggestions(INITIAL_SUGGESTIONS);
@@ -268,8 +331,10 @@ export default function App() {
         secretaries={secretaries}
         activeClinicId={activeClinicId}
         activeSecretaryId={activeSecretaryId}
+        currentUser={currentUser}
         onSelectClinicAndSecretary={handleSelectClinicAndSecretary}
         onOpenManageModal={() => setIsManageModalOpen(true)}
+        onOpenLoginModal={() => setIsLoginModalOpen(true)}
       />
 
       {/* Main Content Body */}
@@ -310,6 +375,19 @@ export default function App() {
 
         {activeTab === 'assistant' && <AiScriptAssistant />}
       </main>
+
+      {/* Login & Access Control Modal */}
+      <LoginModal
+        isOpen={isLoginModalOpen}
+        onClose={() => setIsLoginModalOpen(false)}
+        currentUser={currentUser}
+        users={users}
+        clinics={clinics}
+        onLogin={handleLogin}
+        onLogout={handleLogout}
+        onAddUser={handleAddUser}
+        onDeleteUser={handleDeleteUser}
+      />
 
       {/* Manage Profiles & Clinics Modal */}
       <ManageProfilesModal

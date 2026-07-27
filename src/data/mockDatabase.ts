@@ -1,4 +1,47 @@
-import { Clinic, SecretaryProfile, ImprovementSuggestion } from '../types';
+import { Clinic, SecretaryProfile, ImprovementSuggestion, AppUser } from '../types';
+
+export const INITIAL_USERS: AppUser[] = [
+  {
+    id: 'u_master',
+    email: 'admin@odontoia.com.br',
+    password: 'admin',
+    name: 'Super Admin System Master',
+    role: 'SUPER_ADMIN',
+    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
+    createdAt: '2026-07-27',
+  },
+  {
+    id: 'u_owner1',
+    email: 'carlos@clinicadental.com.br',
+    password: '123',
+    name: 'Dr. Carlos (Dono da Clínica)',
+    role: 'CLINIC_OWNER',
+    clinicId: 'c1',
+    avatar: 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=150&auto=format&fit=crop&q=80',
+    createdAt: '2026-07-27',
+  },
+  {
+    id: 'u_owner2',
+    email: 'beatriz@odontoexcellence.com.br',
+    password: '123',
+    name: 'Dra. Beatriz Lima',
+    role: 'CLINIC_OWNER',
+    clinicId: 'c2',
+    avatar: 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?w=150&auto=format&fit=crop&q=80',
+    createdAt: '2026-07-27',
+  },
+  {
+    id: 'u_sec1',
+    email: 'maria@clinicadental.com.br',
+    password: '123',
+    name: 'Maria Silva (Secretária)',
+    role: 'SECRETARY',
+    clinicId: 'c1',
+    secretaryId: 's1',
+    avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150&auto=format&fit=crop&q=80',
+    createdAt: '2026-07-27',
+  }
+];
 
 export const INITIAL_CLINICS: Clinic[] = [
   {
