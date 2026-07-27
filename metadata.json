@@ -1,0 +1,6 @@
+{
+  "name": "Simulador de Secretárias Odontológicas",
+  "description": "Plataforma gamificada com simulador WhatsApp via IA, trilha de 4 Regras de Ouro e relatório de desempenho para gestores de clínicas.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
