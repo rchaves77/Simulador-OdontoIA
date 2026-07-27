@@ -1,0 +1,93 @@
+import { Clinic, SecretaryProfile, ImprovementSuggestion } from '../types';
+
+export const INITIAL_CLINICS: Clinic[] = [
+  {
+    id: 'c1',
+    name: 'Minha Clínica Odontológica',
+    city: 'São Paulo - SP',
+    ownerName: 'Doutor / Gestor',
+    ownerEmail: 'contato@clinicadental.com.br',
+    phone: '(11) 99999-8888',
+    createdAt: '2026-07-27',
+  },
+  {
+    id: 'c2',
+    name: 'Odonto Excellence (Exemplo)',
+    city: 'Rio de Janeiro - RJ',
+    ownerName: 'Dra. Beatriz Lima',
+    ownerEmail: 'beatriz@odontoexcellence.com.br',
+    phone: '(21) 97766-5544',
+    createdAt: '2026-07-27',
+  },
+];
+
+export const INITIAL_SECRETARIES: SecretaryProfile[] = [
+  {
+    id: 's1',
+    clinicId: 'c1',
+    name: 'Maria Silva',
+    avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150&auto=format&fit=crop&q=80',
+    email: 'maria@clinicadental.com.br',
+    phone: '(11) 91122-3344',
+    role: 'Secretária em Treinamento',
+    totalScore: 0,
+    completedScenarios: 0,
+    level: 1,
+    levelTitle: 'Nível 1: Atendente Acolhedora',
+    badge: '🥉 Atendente Acolhedora',
+    ruleScores: {
+      rule1: 0,
+      rule2: 0,
+      rule3: 0,
+      rule4: 0,
+    },
+    status: 'Em Treinamento',
+    lastActive: 'Aguardando 1º Treino',
+  },
+  {
+    id: 's2',
+    clinicId: 'c1',
+    name: 'Carla Santos',
+    avatar: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=150&auto=format&fit=crop&q=80',
+    email: 'carla@clinicadental.com.br',
+    phone: '(11) 92233-4455',
+    role: 'Recepção WhatsApp',
+    totalScore: 0,
+    completedScenarios: 0,
+    level: 1,
+    levelTitle: 'Nível 1: Atendente Acolhedora',
+    badge: '🥉 Atendente Acolhedora',
+    ruleScores: {
+      rule1: 0,
+      rule2: 0,
+      rule3: 0,
+      rule4: 0,
+    },
+    status: 'Em Treinamento',
+    lastActive: 'Aguardando 1º Treino',
+  },
+  {
+    id: 's3',
+    clinicId: 'c2',
+    name: 'Ana Paula Costa',
+    avatar: 'https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?w=150&auto=format&fit=crop&q=80',
+    email: 'anapaula@odontoexcellence.com.br',
+    phone: '(21) 94455-6677',
+    role: 'Secretária',
+    totalScore: 0,
+    completedScenarios: 0,
+    level: 1,
+    levelTitle: 'Nível 1: Atendente Acolhedora',
+    badge: '🥉 Atendente Acolhedora',
+    ruleScores: {
+      rule1: 0,
+      rule2: 0,
+      rule3: 0,
+      rule4: 0,
+    },
+    status: 'Em Treinamento',
+    lastActive: 'Aguardando 1º Treino',
+  },
+];
+
+export const INITIAL_SUGGESTIONS: ImprovementSuggestion[] = [];

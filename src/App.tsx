@@ -1,85 +1,260 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Header } from './components/Header';
 import { TheoryModule } from './components/TheoryModule';
 import { WhatsAppSimulator } from './components/WhatsAppSimulator';
 import { GamificationView } from './components/GamificationView';
 import { ManagerDashboard } from './components/ManagerDashboard';
 import { AiScriptAssistant } from './components/AiScriptAssistant';
-import { UserStats } from './types';
+import { ManageProfilesModal } from './components/ManageProfilesModal';
+import { 
+  Clinic, 
+  SecretaryProfile, 
+  ImprovementSuggestion, 
+  UserStats 
+} from './types';
+import { 
+  INITIAL_CLINICS, 
+  INITIAL_SECRETARIES, 
+  INITIAL_SUGGESTIONS 
+} from './data/mockDatabase';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<
     'theory' | 'simulator' | 'gamification' | 'manager' | 'assistant'
   >('theory');
 
-  const [clinicName, setClinicName] = useState('Clínica Sorriso Real');
-  const [secretaryName, setSecretaryName] = useState('Maria Silva');
-
-  const [userStats, setUserStats] = useState<UserStats>({
-    secretaryName: 'Maria Silva',
-    clinicName: 'Clínica Sorriso Real',
-    totalScore: 420, // Initial demonstration score
-    completedScenarios: 3,
-    level: 2,
-    levelTitle: 'Nível 2: Guardiã do Valor',
-    badge: '🥈 Guardiã do Valor',
-    ruleScores: {
-      rule1: 85,
-      rule2: 70,
-      rule3: 90,
-      rule4: 80,
-    },
-    evaluationHistory: [],
+  // Persistence State for Clinics, Secretaries, Suggestions
+  const [clinics, setClinics] = useState<Clinic[]>(() => {
+    const saved = localStorage.getItem('odonto_clinics');
+    return saved ? JSON.parse(saved) : INITIAL_CLINICS;
   });
 
+  const [secretaries, setSecretaries] = useState<SecretaryProfile[]>(() => {
+    const saved = localStorage.getItem('odonto_secretaries');
+    return saved ? JSON.parse(saved) : INITIAL_SECRETARIES;
+  });
+
+  const [suggestions, setSuggestions] = useState<ImprovementSuggestion[]>(() => {
+    const saved = localStorage.getItem('odonto_suggestions');
+    return saved ? JSON.parse(saved) : INITIAL_SUGGESTIONS;
+  });
+
+  // Active Clinic & Active Secretary State
+  const [activeClinicId, setActiveClinicId] = useState<string>(() => clinics[0]?.id || 'c1');
+  const [activeSecretaryId, setActiveSecretaryId] = useState<string>(() => secretaries[0]?.id || 's1');
+
+  // Modal open state
+  const [isManageModalOpen, setIsManageModalOpen] = useState(false);
+
+  // Sync to LocalStorage
+  useEffect(() => {
+    localStorage.setItem('odonto_clinics', JSON.stringify(clinics));
+  }, [clinics]);
+
+  useEffect(() => {
+    localStorage.setItem('odonto_secretaries', JSON.stringify(secretaries));
+  }, [secretaries]);
+
+  useEffect(() => {
+    localStorage.setItem('odonto_suggestions', JSON.stringify(suggestions));
+  }, [suggestions]);
+
+  // Active objects
+  const activeClinicObj = clinics.find((c) => c.id === activeClinicId) || clinics[0] || {
+    id: 'c1',
+    name: 'Clínica Sorriso Real',
+    city: 'São Paulo',
+    ownerName: 'Dr. Carlos',
+    ownerEmail: 'carlos@sorriso.com',
+    phone: '1199999999',
+    createdAt: '2026-01-01',
+  };
+
+  const activeSecretaryObj = secretaries.find((s) => s.id === activeSecretaryId) || secretaries[0] || {
+    id: 's1',
+    clinicId: 'c1',
+    name: 'Maria Silva',
+    avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150&auto=format&fit=crop&q=80',
+    role: 'Secretária Principal',
+    totalScore: 850,
+    completedScenarios: 8,
+    level: 3,
+    levelTitle: 'Nível 3: Mestre dos Agendamentos',
+    badge: '🥇 Mestre dos Agendamentos' as const,
+    ruleScores: { rule1: 90, rule2: 82, rule3: 95, rule4: 88 },
+    status: 'Pronta' as const,
+    lastActive: 'Hoje',
+  };
+
+  // Convert active secretary data into UserStats format for downstream components
+  const userStats: UserStats = {
+    secretaryName: activeSecretaryObj.name,
+    clinicName: activeClinicObj.name,
+    totalScore: activeSecretaryObj.totalScore,
+    completedScenarios: activeSecretaryObj.completedScenarios,
+    level: activeSecretaryObj.level,
+    levelTitle: activeSecretaryObj.levelTitle,
+    badge: activeSecretaryObj.badge,
+    ruleScores: activeSecretaryObj.ruleScores,
+    evaluationHistory: [],
+  };
+
+  // Switch clinic and secretary
+  const handleSelectClinicAndSecretary = (cId: string, sId: string) => {
+    setActiveClinicId(cId);
+    setActiveSecretaryId(sId);
+  };
+
+  // Handle Score Updates from Simulator for Active Secretary
   const handleScoreUpdate = (
     additionalScore: number,
     ruleScores: number[],
     scenarioTitle: string
   ) => {
-    setUserStats((prev) => {
-      const newScore = Math.min(1000, prev.totalScore + Math.round(additionalScore / 2));
-      let newLevel: 1 | 2 | 3 = 1;
-      let newLevelTitle = 'Nível 1: Atendente Acolhedora';
-      let newBadge: UserStats['badge'] = '🥉 Atendente Acolhedora';
+    setSecretaries((prev) =>
+      prev.map((sec) => {
+        if (sec.id !== activeSecretaryId) return sec;
 
-      if (newScore >= 701) {
-        newLevel = 3;
-        newLevelTitle = 'Nível 3: Mestre dos Agendamentos';
-        newBadge = '🥇 Mestre dos Agendamentos';
-      } else if (newScore >= 301) {
-        newLevel = 2;
-        newLevelTitle = 'Nível 2: Guardiã do Valor';
-        newBadge = '🥈 Guardiã do Valor';
+        const newScore = Math.min(1000, sec.totalScore + Math.round(additionalScore / 2));
+        let newLevel: 1 | 2 | 3 = 1;
+        let newLevelTitle = 'Nível 1: Atendente Acolhedora';
+        let newBadge: SecretaryProfile['badge'] = '🥉 Atendente Acolhedora';
+        let newStatus: SecretaryProfile['status'] = 'Em Treinamento';
+
+        if (newScore >= 800) {
+          newLevel = 3;
+          newLevelTitle = 'Nível 3: Mestre dos Agendamentos';
+          newBadge = '🥇 Mestre dos Agendamentos';
+          newStatus = 'Pronta';
+        } else if (newScore >= 400) {
+          newLevel = 2;
+          newLevelTitle = 'Nível 2: Guardiã do Valor';
+          newBadge = '🥈 Guardiã do Valor';
+          newStatus = 'Em Treinamento';
+        }
+
+        const updatedRuleScores = {
+          rule1: Math.round((sec.ruleScores.rule1 + (ruleScores[0] || 20) * 4) / 2),
+          rule2: Math.round((sec.ruleScores.rule2 + (ruleScores[1] || 15) * 4) / 2),
+          rule3: Math.round((sec.ruleScores.rule3 + (ruleScores[2] || 25) * 4) / 2),
+          rule4: Math.round((sec.ruleScores.rule4 + (ruleScores[3] || 20) * 4) / 2),
+        };
+
+        return {
+          ...sec,
+          totalScore: newScore,
+          completedScenarios: sec.completedScenarios + 1,
+          level: newLevel,
+          levelTitle: newLevelTitle,
+          badge: newBadge,
+          status: newStatus,
+          ruleScores: updatedRuleScores,
+          lastActive: 'Hoje',
+        };
+      })
+    );
+
+    // If score is low, automatically generate an improvement suggestion for manager
+    if (additionalScore < 70) {
+      const newSug: ImprovementSuggestion = {
+        id: `sug-${Date.now()}`,
+        clinicId: activeClinicId,
+        secretaryId: activeSecretaryId,
+        secretaryName: activeSecretaryObj.name,
+        date: new Date().toLocaleDateString('pt-BR'),
+        category: scenarioTitle,
+        ruleTitle: 'Regra de Conversão de WhatsApp',
+        severity: additionalScore < 50 ? 'Alta' : 'Média',
+        flawDescription: `Obteve nota ${additionalScore}/100 na simulação de "${scenarioTitle}". Apresentou hesitação e necessita de reforço nos scripts de valor.`,
+        aiRecommendation: 'Sugerido realizar nova rodada no simulador e praticar ancoragem de valor antes de citar preços.',
+        suggestedScript: 'Entendemos sua busca por saúde bucal. A avaliação do doutor é personalizada e sem compromisso para indicar a melhor solução.',
+        status: 'Pendente',
+      };
+      setSuggestions((prev) => [newSug, ...prev]);
+    }
+  };
+
+  // CRUD Operations for Clinics
+  const handleAddClinic = (newClinicData: Omit<Clinic, 'id' | 'createdAt'>) => {
+    const newId = `c_${Date.now()}`;
+    const newC: Clinic = {
+      ...newClinicData,
+      id: newId,
+      createdAt: new Date().toISOString().split('T')[0],
+    };
+    setClinics((prev) => [...prev, newC]);
+    setActiveClinicId(newId);
+  };
+
+  const handleUpdateClinic = (updatedC: Clinic) => {
+    setClinics((prev) => prev.map((c) => (c.id === updatedC.id ? updatedC : c)));
+  };
+
+  const handleDeleteClinic = (clinicId: string) => {
+    setClinics((prev) => prev.filter((c) => c.id !== clinicId));
+    setSecretaries((prev) => prev.filter((s) => s.clinicId !== clinicId));
+    if (activeClinicId === clinicId) {
+      const remaining = clinics.filter((c) => c.id !== clinicId);
+      if (remaining.length > 0) {
+        setActiveClinicId(remaining[0].id);
       }
+    }
+  };
 
-      // Update average rule scores
-      const updatedRuleScores = {
-        rule1: Math.round(((prev.ruleScores.rule1 || 75) + (ruleScores[0] || 20) * 4) / 2),
-        rule2: Math.round(((prev.ruleScores.rule2 || 60) + (ruleScores[1] || 15) * 4) / 2),
-        rule3: Math.round(((prev.ruleScores.rule3 || 90) + (ruleScores[2] || 25) * 4) / 2),
-        rule4: Math.round(((prev.ruleScores.rule4 || 80) + (ruleScores[3] || 20) * 4) / 2),
-      };
+  // CRUD Operations for Secretaries
+  const handleAddSecretary = (
+    newSecData: Omit<SecretaryProfile, 'id' | 'completedScenarios' | 'totalScore' | 'level' | 'levelTitle' | 'badge' | 'ruleScores' | 'lastActive'>
+  ) => {
+    const newId = `s_${Date.now()}`;
+    const newS: SecretaryProfile = {
+      ...newSecData,
+      id: newId,
+      totalScore: 300,
+      completedScenarios: 0,
+      level: 1,
+      levelTitle: 'Nível 1: Atendente Acolhedora',
+      badge: '🥉 Atendente Acolhedora',
+      ruleScores: { rule1: 70, rule2: 50, rule3: 75, rule4: 60 },
+      lastActive: 'Hoje',
+    };
+    setSecretaries((prev) => [...prev, newS]);
+    setActiveSecretaryId(newId);
+  };
 
-      return {
-        ...prev,
-        totalScore: newScore,
-        completedScenarios: prev.completedScenarios + 1,
-        level: newLevel,
-        levelTitle: newLevelTitle,
-        badge: newBadge,
-        ruleScores: updatedRuleScores,
-        evaluationHistory: [
-          ...prev.evaluationHistory,
-          {
-            date: new Date().toLocaleDateString('pt-BR'),
-            scenarioTitle,
-            score: additionalScore,
-            ruleScores,
-          },
-        ],
-      };
-    });
+  const handleUpdateSecretary = (updatedS: SecretaryProfile) => {
+    setSecretaries((prev) => prev.map((s) => (s.id === updatedS.id ? updatedS : s)));
+  };
+
+  const handleDeleteSecretary = (secretaryId: string) => {
+    setSecretaries((prev) => prev.filter((s) => s.id !== secretaryId));
+    if (activeSecretaryId === secretaryId) {
+      const remaining = secretaries.filter((s) => s.id !== secretaryId);
+      if (remaining.length > 0) {
+        setActiveSecretaryId(remaining[0].id);
+      }
+    }
+  };
+
+  // Toggle Improvement Suggestion Status
+  const handleUpdateSuggestionStatus = (
+    sugId: string,
+    newStatus: ImprovementSuggestion['status']
+  ) => {
+    setSuggestions((prev) =>
+      prev.map((s) => (s.id === sugId ? { ...s, status: newStatus } : s))
+    );
+  };
+
+  // Reset all training metrics and restore clean initial state
+  const handleResetAllData = () => {
+    localStorage.removeItem('odonto_clinics');
+    localStorage.removeItem('odonto_secretaries');
+    localStorage.removeItem('odonto_suggestions');
+    setClinics(INITIAL_CLINICS);
+    setSecretaries(INITIAL_SECRETARIES);
+    setSuggestions(INITIAL_SUGGESTIONS);
+    setActiveClinicId(INITIAL_CLINICS[0].id);
+    setActiveSecretaryId(INITIAL_SECRETARIES[0].id);
   };
 
   return (
@@ -89,10 +264,12 @@ export default function App() {
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         userStats={userStats}
-        clinicName={clinicName}
-        setClinicName={setClinicName}
-        secretaryName={secretaryName}
-        setSecretaryName={setSecretaryName}
+        clinics={clinics}
+        secretaries={secretaries}
+        activeClinicId={activeClinicId}
+        activeSecretaryId={activeSecretaryId}
+        onSelectClinicAndSecretary={handleSelectClinicAndSecretary}
+        onOpenManageModal={() => setIsManageModalOpen(true)}
       />
 
       {/* Main Content Body */}
@@ -104,33 +281,58 @@ export default function App() {
         {activeTab === 'simulator' && (
           <WhatsAppSimulator
             onScoreUpdate={handleScoreUpdate}
-            secretaryName={secretaryName}
+            secretaryName={activeSecretaryObj.name}
           />
         )}
 
         {activeTab === 'gamification' && (
           <GamificationView
             userStats={userStats}
-            clinicName={clinicName}
-            secretaryName={secretaryName}
+            clinicName={activeClinicObj.name}
+            secretaryName={activeSecretaryObj.name}
           />
         )}
 
         {activeTab === 'manager' && (
           <ManagerDashboard
             userStats={userStats}
-            clinicName={clinicName}
-            secretaryName={secretaryName}
+            clinics={clinics}
+            secretaries={secretaries}
+            suggestions={suggestions}
+            activeClinicId={activeClinicId}
+            activeSecretaryId={activeSecretaryId}
+            onSelectClinicAndSecretary={handleSelectClinicAndSecretary}
+            onOpenManageModal={() => setIsManageModalOpen(true)}
+            onUpdateSuggestionStatus={handleUpdateSuggestionStatus}
+            onResetAllData={handleResetAllData}
           />
         )}
 
         {activeTab === 'assistant' && <AiScriptAssistant />}
       </main>
 
+      {/* Manage Profiles & Clinics Modal */}
+      <ManageProfilesModal
+        isOpen={isManageModalOpen}
+        onClose={() => setIsManageModalOpen(false)}
+        clinics={clinics}
+        secretaries={secretaries}
+        activeClinicId={activeClinicId}
+        activeSecretaryId={activeSecretaryId}
+        onSelectClinicAndSecretary={handleSelectClinicAndSecretary}
+        onAddClinic={handleAddClinic}
+        onUpdateClinic={handleUpdateClinic}
+        onDeleteClinic={handleDeleteClinic}
+        onAddSecretary={handleAddSecretary}
+        onUpdateSecretary={handleUpdateSecretary}
+        onDeleteSecretary={handleDeleteSecretary}
+        onResetAllData={handleResetAllData}
+      />
+
       {/* Footer */}
       <footer className="bg-slate-900 text-slate-400 py-6 text-center text-xs border-t border-slate-800">
         <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <p>© 2026 Simulador de Secretárias Odontológicas — Treinador de Atendimento via IA Gemini</p>
+          <p>© 2026 Simulador OdontoIA — Sistema Multiclínico de Treinamento e Análise por IA Gemini</p>
           <div className="flex items-center gap-4 text-slate-400">
             <button onClick={() => setActiveTab('theory')} className="hover:text-emerald-400">
               4 Regras de Ouro
@@ -139,7 +341,7 @@ export default function App() {
               Simulador WhatsApp
             </button>
             <button onClick={() => setActiveTab('manager')} className="hover:text-emerald-400">
-              Relatório do Gestor
+              Dashboard do Gestor
             </button>
           </div>
         </div>

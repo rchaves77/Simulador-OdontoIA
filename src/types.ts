@@ -50,6 +50,54 @@ export interface PatientScenario {
   expectedObjections: string[];
 }
 
+export interface Clinic {
+  id: string;
+  name: string;
+  city: string;
+  ownerName: string;
+  ownerEmail: string;
+  phone: string;
+  createdAt: string;
+}
+
+export interface SecretaryProfile {
+  id: string;
+  clinicId: string;
+  name: string;
+  avatar: string;
+  email?: string;
+  phone?: string;
+  role: string; // e.g. "Secretária Principal", "Recepcionista Jr", "Atendente WhatsApp"
+  totalScore: number;
+  completedScenarios: number;
+  level: 1 | 2 | 3;
+  levelTitle: string;
+  badge: '🥉 Atendente Acolhedora' | '🥈 Guardiã do Valor' | '🥇 Mestre dos Agendamentos';
+  ruleScores: {
+    rule1: number; // Dentistaês (% 0-100)
+    rule2: number; // Preço de cara (% 0-100)
+    rule3: number; // Diagnóstico WhatsApp (% 0-100)
+    rule4: number; // Próximo Passo CTA (% 0-100)
+  };
+  status: 'Pronta' | 'Em Treinamento' | 'Precisa Atenção';
+  lastActive: string;
+}
+
+export interface ImprovementSuggestion {
+  id: string;
+  clinicId: string;
+  secretaryId: string;
+  secretaryName: string;
+  date: string;
+  category: string;
+  ruleTitle: string;
+  severity: 'Alta' | 'Média' | 'Baixa';
+  flawDescription: string;
+  aiRecommendation: string;
+  suggestedScript: string;
+  status: 'Pendente' | 'Em Acompanhamento' | 'Resolvido';
+}
+
 export interface UserStats {
   secretaryName: string;
   clinicName: string;
@@ -79,5 +127,6 @@ export interface LeaderboardEntry {
   score: number;
   badge: string;
   conversionRate: string;
-  status: 'Pronta' | 'Em Treinamento';
+  status: 'Pronta' | 'Em Treinamento' | 'Precisa Atenção';
 }
+

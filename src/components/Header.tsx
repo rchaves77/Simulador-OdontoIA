@@ -8,29 +8,42 @@ import {
   Bot,
   Building2,
   User,
-  Award
+  Award,
+  ChevronDown,
+  Users,
+  Settings
 } from 'lucide-react';
-import { UserStats } from '../types';
+import { UserStats, Clinic, SecretaryProfile } from '../types';
 
 interface HeaderProps {
   activeTab: 'theory' | 'simulator' | 'gamification' | 'manager' | 'assistant';
   setActiveTab: (tab: 'theory' | 'simulator' | 'gamification' | 'manager' | 'assistant') => void;
   userStats: UserStats;
-  clinicName: string;
-  setClinicName: (name: string) => void;
-  secretaryName: string;
-  setSecretaryName: (name: string) => void;
+  clinics: Clinic[];
+  secretaries: SecretaryProfile[];
+  activeClinicId: string;
+  activeSecretaryId: string;
+  onSelectClinicAndSecretary: (clinicId: string, secretaryId: string) => void;
+  onOpenManageModal: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
   activeTab,
   setActiveTab,
   userStats,
-  clinicName,
-  setClinicName,
-  secretaryName,
-  setSecretaryName,
+  clinics,
+  secretaries,
+  activeClinicId,
+  activeSecretaryId,
+  onSelectClinicAndSecretary,
+  onOpenManageModal,
 }) => {
+  const currentClinic = clinics.find((c) => c.id === activeClinicId) || clinics[0];
+  const currentSecretary = secretaries.find((s) => s.id === activeSecretaryId) || secretaries[0];
+
+  // Filter secretaries for active clinic
+  const availableSecretaries = secretaries.filter((s) => s.clinicId === activeClinicId);
+
   return (
     <header className="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-40 shadow-md">
       {/* Top Banner Bar */}
@@ -46,53 +59,72 @@ export const Header: React.FC<HeaderProps> = ({
                 Simulador OdontoIA
               </h1>
               <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                MVP Gamificado
+                Multiclínica Pro
               </span>
             </div>
             <p className="text-xs text-slate-400">
-              Treinador de Secretárias de Clínicas Odontológicas
+              Treinador de Secretárias e Painel do Gestor Odontológico
             </p>
           </div>
         </div>
 
-        {/* Clinic & Secretary Info Bar */}
-        <div className="flex flex-wrap items-center gap-3 text-xs">
-          {/* Clinic Name Selector */}
-          <div className="flex items-center gap-1.5 bg-slate-800/80 px-3 py-1.5 rounded-lg border border-slate-700">
+        {/* Clinic & Secretary Selectors & Management */}
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs">
+          {/* Clinic Selector */}
+          <div className="flex items-center gap-1.5 bg-slate-800/90 px-3 py-1.5 rounded-xl border border-slate-700/80">
             <Building2 className="w-3.5 h-3.5 text-emerald-400" />
-            <span className="text-slate-400 hidden sm:inline">Clínica:</span>
-            <input
-              type="text"
-              value={clinicName}
-              onChange={(e) => setClinicName(e.target.value)}
-              className="bg-transparent text-white font-medium focus:outline-none focus:ring-1 focus:ring-emerald-500 rounded px-1 w-28 sm:w-36"
-              title="Clique para editar o nome da clínica"
-            />
+            <select
+              value={activeClinicId}
+              onChange={(e) => {
+                const newClinicId = e.target.value;
+                const firstSec = secretaries.find((s) => s.clinicId === newClinicId) || secretaries[0];
+                onSelectClinicAndSecretary(newClinicId, firstSec ? firstSec.id : activeSecretaryId);
+              }}
+              className="bg-transparent text-white font-medium focus:outline-none cursor-pointer border-none text-xs"
+              title="Alternar Clínica"
+            >
+              {clinics.map((c) => (
+                <option key={c.id} value={c.id} className="bg-slate-900 text-white">
+                  {c.name}
+                </option>
+              ))}
+            </select>
           </div>
 
-          {/* Secretary Name Input */}
-          <div className="flex items-center gap-1.5 bg-slate-800/80 px-3 py-1.5 rounded-lg border border-slate-700">
+          {/* Secretary Selector */}
+          <div className="flex items-center gap-1.5 bg-slate-800/90 px-3 py-1.5 rounded-xl border border-slate-700/80">
             <User className="w-3.5 h-3.5 text-blue-400" />
-            <span className="text-slate-400 hidden sm:inline">Secretária:</span>
-            <input
-              type="text"
-              value={secretaryName}
-              onChange={(e) => setSecretaryName(e.target.value)}
-              className="bg-transparent text-white font-medium focus:outline-none focus:ring-1 focus:ring-blue-500 rounded px-1 w-28 sm:w-36"
-              title="Clique para editar o nome da secretária"
-            />
+            <select
+              value={activeSecretaryId}
+              onChange={(e) => onSelectClinicAndSecretary(activeClinicId, e.target.value)}
+              className="bg-transparent text-white font-medium focus:outline-none cursor-pointer border-none text-xs"
+              title="Alternar Secretária em Treinamento"
+            >
+              {availableSecretaries.map((s) => (
+                <option key={s.id} value={s.id} className="bg-slate-900 text-white">
+                  {s.name} ({s.role})
+                </option>
+              ))}
+            </select>
           </div>
+
+          {/* Manage Profiles Trigger Button */}
+          <button
+            onClick={onOpenManageModal}
+            className="bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700 hover:border-emerald-500/50 text-xs font-semibold px-3 py-1.5 rounded-xl flex items-center gap-1.5 transition-all shadow-sm"
+            title="Incluir ou Excluir Clínicas e Secretárias"
+          >
+            <Settings className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Gerenciar Perfis</span>
+          </button>
 
           {/* Score & Level Badge */}
-          <div className="flex items-center gap-2 bg-emerald-950/60 border border-emerald-800/60 px-3 py-1.5 rounded-lg">
+          <div className="flex items-center gap-2 bg-emerald-950/60 border border-emerald-800/60 px-3 py-1.5 rounded-xl">
             <Award className="w-4 h-4 text-emerald-400" />
             <div>
               <div className="font-bold text-emerald-300 flex items-center gap-1">
                 <span>{userStats.totalScore}</span>
                 <span className="text-[10px] text-emerald-400/80 font-normal">pts</span>
-              </div>
-              <div className="text-[10px] text-emerald-200 font-medium truncate max-w-[120px]">
-                {userStats.badge}
               </div>
             </div>
           </div>
@@ -146,14 +178,14 @@ export const Header: React.FC<HeaderProps> = ({
             onClick={() => setActiveTab('manager')}
             className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all ${
               activeTab === 'manager'
-                ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
+                ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30 font-bold'
                 : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
             }`}
           >
             <BarChart3 className="w-4 h-4" />
-            <span>Relatório do Gestor</span>
+            <span>Dashboard do Gestor & IA</span>
             <span className="bg-blue-500/20 text-blue-300 text-[9px] px-1.5 py-0.2 rounded border border-blue-500/30 font-semibold">
-              Dono
+              Dono / Admin
             </span>
           </button>
 
@@ -173,3 +205,4 @@ export const Header: React.FC<HeaderProps> = ({
     </header>
   );
 };
+
