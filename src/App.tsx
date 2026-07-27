@@ -166,6 +166,17 @@ export default function App() {
           rule4: Math.round((sec.ruleScores.rule4 + (ruleScores[3] || 20) * 4) / 2),
         };
 
+        const existingHistory = sec.scoreHistory || [];
+        const newHistoryPoint = {
+          date: new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }),
+          sessionName: `Sessão ${sec.completedScenarios + 1}`,
+          score: newScore,
+          rule1: updatedRuleScores.rule1,
+          rule2: updatedRuleScores.rule2,
+          rule3: updatedRuleScores.rule3,
+          rule4: updatedRuleScores.rule4,
+        };
+
         return {
           ...sec,
           totalScore: newScore,
@@ -176,6 +187,7 @@ export default function App() {
           status: newStatus,
           ruleScores: updatedRuleScores,
           lastActive: 'Hoje',
+          scoreHistory: [...existingHistory, newHistoryPoint],
         };
       })
     );
@@ -279,6 +291,21 @@ export default function App() {
       const remaining = users.filter((u) => u.id !== userId);
       setCurrentUser(remaining[0] || null);
     }
+  };
+
+  const handleResetPassword = (email: string, newPassword: string): boolean => {
+    const targetEmail = email.trim().toLowerCase();
+    const userExists = users.some((u) => u.email.toLowerCase() === targetEmail);
+    if (!userExists) return false;
+
+    setUsers((prev) =>
+      prev.map((u) => (u.email.toLowerCase() === targetEmail ? { ...u, password: newPassword } : u))
+    );
+
+    if (currentUser && currentUser.email.toLowerCase() === targetEmail) {
+      setCurrentUser((prev) => (prev ? { ...prev, password: newPassword } : null));
+    }
+    return true;
   };
 
   const handleLogin = (user: AppUser) => {
@@ -387,6 +414,7 @@ export default function App() {
         onLogout={handleLogout}
         onAddUser={handleAddUser}
         onDeleteUser={handleDeleteUser}
+        onResetPassword={handleResetPassword}
       />
 
       {/* Manage Profiles & Clinics Modal */}

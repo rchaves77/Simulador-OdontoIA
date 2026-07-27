@@ -16,7 +16,9 @@ import {
   AlertCircle,
   ShieldCheck,
   User,
-  Users
+  Users,
+  RotateCcw,
+  KeyRound
 } from 'lucide-react';
 import { AppUser, UserRole, Clinic } from '../types';
 
@@ -30,6 +32,7 @@ interface LoginModalProps {
   onLogout: () => void;
   onAddUser: (newUser: Omit<AppUser, 'id' | 'createdAt'>) => void;
   onDeleteUser: (userId: string) => void;
+  onResetPassword?: (email: string, newPassword: string) => boolean;
 }
 
 export const LoginModal: React.FC<LoginModalProps> = ({
@@ -42,8 +45,9 @@ export const LoginModal: React.FC<LoginModalProps> = ({
   onLogout,
   onAddUser,
   onDeleteUser,
+  onResetPassword,
 }) => {
-  const [activeTab, setActiveTab] = useState<'login' | 'quick' | 'manage_owners'>('login');
+  const [activeTab, setActiveTab] = useState<'login' | 'reset' | 'quick' | 'manage_owners'>('login');
   const [isRegistering, setIsRegistering] = useState(false);
   
   // Login State
@@ -51,6 +55,11 @@ export const LoginModal: React.FC<LoginModalProps> = ({
   const [password, setPassword] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
+
+  // Password Reset State
+  const [resetEmail, setResetEmail] = useState('');
+  const [resetNewPassword, setResetNewPassword] = useState('');
+  const [resetConfirmPassword, setResetConfirmPassword] = useState('');
 
   // Self-Registration State
   const [regName, setRegName] = useState('');
@@ -132,6 +141,48 @@ export const LoginModal: React.FC<LoginModalProps> = ({
       setSuccessMsg('');
       onClose();
     }, 1200);
+  };
+
+  const handleResetPasswordSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg('');
+    setSuccessMsg('');
+
+    if (!resetEmail.trim() || !resetNewPassword.trim()) {
+      setErrorMsg('Informe o e-mail cadastrado e a nova senha desejada.');
+      return;
+    }
+
+    if (resetNewPassword.trim().length < 3) {
+      setErrorMsg('A nova senha deve possuir pelo menos 3 caracteres.');
+      return;
+    }
+
+    if (resetNewPassword !== resetConfirmPassword) {
+      setErrorMsg('A nova senha e a confirmação de senha não conferem.');
+      return;
+    }
+
+    if (!onResetPassword) {
+      setErrorMsg('Serviço de redefinição de senha indisponível.');
+      return;
+    }
+
+    const success = onResetPassword(resetEmail.trim(), resetNewPassword.trim());
+
+    if (success) {
+      setSuccessMsg(`Senha do e-mail "${resetEmail.trim()}" redefinida com sucesso! Você já pode entrar com a nova senha.`);
+      setEmail(resetEmail.trim());
+      setPassword(resetNewPassword.trim());
+      setResetNewPassword('');
+      setResetConfirmPassword('');
+      setTimeout(() => {
+        setActiveTab('login');
+        setIsRegistering(false);
+      }, 1400);
+    } else {
+      setErrorMsg(`O e-mail "${resetEmail.trim()}" não foi encontrado no sistema. Verifique o endereço ou crie uma nova conta.`);
+    }
   };
 
   const handleCreateOwner = (e: React.FormEvent) => {
@@ -219,37 +270,47 @@ export const LoginModal: React.FC<LoginModalProps> = ({
         </div>
 
         {/* Navigation Tabs inside Modal */}
-        <div className="flex border-b border-slate-200 bg-slate-50 text-xs font-bold">
-          <button
-            onClick={() => setActiveTab('quick')}
-            className={`flex-1 py-3 px-4 text-center border-b-2 transition-all ${
-              activeTab === 'quick'
-                ? 'border-emerald-600 text-emerald-700 bg-white'
-                : 'border-transparent text-slate-500 hover:text-slate-800'
-            }`}
-          >
-            🚀 Atalhos de Login Rápido
-          </button>
+        <div className="flex flex-wrap border-b border-slate-200 bg-slate-50 text-xs font-bold">
           <button
             onClick={() => setActiveTab('login')}
-            className={`flex-1 py-3 px-4 text-center border-b-2 transition-all ${
+            className={`flex-1 min-w-[120px] py-3 px-3 text-center border-b-2 transition-all ${
               activeTab === 'login'
                 ? 'border-emerald-600 text-emerald-700 bg-white'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
-            🔑 Entrar com E-mail e Senha
+            🔑 Entrar / Gestor
+          </button>
+          <button
+            onClick={() => setActiveTab('reset')}
+            className={`flex-1 min-w-[120px] py-3 px-3 text-center border-b-2 transition-all ${
+              activeTab === 'reset'
+                ? 'border-blue-600 text-blue-700 bg-white'
+                : 'border-transparent text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            🔄 Redefinir Senha
+          </button>
+          <button
+            onClick={() => setActiveTab('quick')}
+            className={`flex-1 min-w-[120px] py-3 px-3 text-center border-b-2 transition-all ${
+              activeTab === 'quick'
+                ? 'border-emerald-600 text-emerald-700 bg-white'
+                : 'border-transparent text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            🚀 Atalhos Rápidos
           </button>
           {isSuperAdmin && (
             <button
               onClick={() => setActiveTab('manage_owners')}
-              className={`flex-1 py-3 px-4 text-center border-b-2 transition-all ${
+              className={`flex-1 min-w-[120px] py-3 px-3 text-center border-b-2 transition-all ${
                 activeTab === 'manage_owners'
                   ? 'border-amber-500 text-amber-700 bg-amber-50/50'
                   : 'border-transparent text-slate-500 hover:text-slate-800'
               }`}
             >
-              👑 Gerenciar Donos ({clinicOwners.length})
+              👑 Donos ({clinicOwners.length})
             </button>
           )}
         </div>
@@ -432,7 +493,19 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-700 block">Senha de Acesso</label>
+                    <div className="flex items-center justify-between">
+                      <label className="text-xs font-bold text-slate-700">Senha de Acesso</label>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setResetEmail(email || '');
+                          setActiveTab('reset');
+                        }}
+                        className="text-[11px] font-bold text-blue-600 hover:text-blue-800 hover:underline"
+                      >
+                        Esqueceu a senha?
+                      </button>
+                    </div>
                     <div className="relative">
                       <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
                       <input
@@ -454,9 +527,9 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                     <span>Entrar no Sistema</span>
                   </button>
 
-                  {/* List of demo emails for easy clicking */}
+                  {/* Quick filler for Manager Rômulo Chaves and others */}
                   <div className="pt-2 border-t border-slate-100">
-                    <p className="text-[11px] font-bold text-slate-500 mb-2">E-mails de Teste Cadastrados (Clique para preencher):</p>
+                    <p className="text-[11px] font-bold text-slate-500 mb-2">Contas Cadastradas (Clique para preencher e entrar):</p>
                     <div className="space-y-1.5">
                       {users.map((u) => (
                         <button
@@ -466,14 +539,22 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                             setEmail(u.email);
                             setPassword(u.password || '123');
                           }}
-                          className="w-full text-left p-2 rounded-lg bg-slate-50 hover:bg-emerald-50/60 border border-slate-200 hover:border-emerald-300 transition-all flex items-center justify-between text-xs group"
+                          className={`w-full text-left p-2 rounded-lg border transition-all flex items-center justify-between text-xs group ${
+                            u.email === 'romulochaves77@gmail.com'
+                              ? 'bg-amber-50 hover:bg-amber-100/80 border-amber-300'
+                              : 'bg-slate-50 hover:bg-emerald-50/60 border-slate-200 hover:border-emerald-300'
+                          }`}
                         >
                           <div className="truncate">
-                            <span className="font-bold text-slate-800 group-hover:text-emerald-800">{u.name}</span>
+                            <span className="font-bold text-slate-800 group-hover:text-emerald-800">
+                              {u.name} {u.email === 'romulochaves77@gmail.com' && '⭐'}
+                            </span>
                             <span className="text-[10px] text-slate-500 block truncate">{u.email}</span>
                           </div>
-                          <span className="text-[9px] uppercase font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 shrink-0">
-                            {u.role === 'SUPER_ADMIN' ? 'Super Admin' : u.role === 'CLINIC_OWNER' ? 'Dono' : 'Secretária'}
+                          <span className={`text-[9px] uppercase font-bold px-2 py-0.5 rounded-full shrink-0 ${
+                            u.role === 'SUPER_ADMIN' ? 'bg-amber-200 text-amber-900' : u.role === 'CLINIC_OWNER' ? 'bg-blue-100 text-blue-800' : 'bg-emerald-100 text-emerald-800'
+                          }`}>
+                            {u.role === 'SUPER_ADMIN' ? 'Gestor Master' : u.role === 'CLINIC_OWNER' ? 'Dono' : 'Secretária'}
                           </span>
                         </button>
                       ))}
@@ -567,6 +648,86 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                   </button>
                 </form>
               )}
+            </div>
+          )}
+
+          {/* TAB 2: PASSWORD RESET / TROCA DE SENHA */}
+          {activeTab === 'reset' && (
+            <div className="space-y-5 max-w-md mx-auto py-1">
+              <div className="bg-blue-50 border border-blue-200 p-4 rounded-2xl text-xs text-blue-900 flex items-start gap-3">
+                <KeyRound className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
+                <div>
+                  <h4 className="font-extrabold text-blue-950 text-sm">Redefinir Senha de Acesso</h4>
+                  <p className="mt-1 text-blue-800">
+                    Esqueceu ou deseja alterar a senha da sua conta? Digite o e-mail cadastrado e defina sua nova senha instantaneamente.
+                  </p>
+                </div>
+              </div>
+
+              <form onSubmit={handleResetPasswordSubmit} className="space-y-4">
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-slate-700 block">E-mail Cadastrado *</label>
+                  <div className="relative">
+                    <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                    <input
+                      type="email"
+                      value={resetEmail}
+                      onChange={(e) => setResetEmail(e.target.value)}
+                      placeholder="ex: romulochaves77@gmail.com ou carlos@clinicadental.com.br"
+                      className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-slate-700 block">Nova Senha *</label>
+                  <div className="relative">
+                    <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                    <input
+                      type="password"
+                      value={resetNewPassword}
+                      onChange={(e) => setResetNewPassword(e.target.value)}
+                      placeholder="Digite sua nova senha"
+                      className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-slate-700 block">Confirmar Nova Senha *</label>
+                  <div className="relative">
+                    <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                    <input
+                      type="password"
+                      value={resetConfirmPassword}
+                      onChange={(e) => setResetConfirmPassword(e.target.value)}
+                      placeholder="Repita a nova senha para confirmar"
+                      className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full py-3 bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-2"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                  <span>Atualizar Minha Senha</span>
+                </button>
+
+                <div className="text-center pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('login')}
+                    className="text-xs font-bold text-slate-500 hover:text-slate-800 underline"
+                  >
+                    Voltar para a tela de Login
+                  </button>
+                </div>
+              </form>
             </div>
           )}
 

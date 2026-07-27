@@ -95,6 +95,15 @@ export interface SecretaryProfile {
   };
   status: 'Pronta' | 'Em Treinamento' | 'Precisa Atenção';
   lastActive: string;
+  scoreHistory?: {
+    date: string;
+    sessionName: string;
+    score: number;
+    rule1?: number;
+    rule2?: number;
+    rule3?: number;
+    rule4?: number;
+  }[];
 }
 
 export interface ImprovementSuggestion {

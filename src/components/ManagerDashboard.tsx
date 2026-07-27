@@ -28,6 +28,8 @@ import {
   ResponsiveContainer, 
   BarChart, 
   Bar, 
+  LineChart,
+  Line,
   XAxis, 
   YAxis, 
   Tooltip, 
@@ -69,10 +71,85 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
   const [copiedDigest, setCopiedDigest] = useState(false);
   const [selectedSuggestionDetail, setSelectedSuggestionDetail] = useState<ImprovementSuggestion | null>(null);
 
+  // Line Chart State for score evolution
+  const [lineChartSecId, setLineChartSecId] = useState<string>(activeSecretaryId || secretaries[0]?.id || '');
+  const [showRuleBreakdownLines, setShowRuleBreakdownLines] = useState<boolean>(false);
+
   // Active filter logic
   const filteredSecretaries = selectedClinicFilter === 'all'
     ? secretaries
     : secretaries.filter((s) => s.clinicId === selectedClinicFilter);
+
+  // Selected Secretary for Line Chart
+  const selectedSecForChart = secretaries.find((s) => s.id === lineChartSecId) || filteredSecretaries[0] || secretaries[0];
+
+  // Helper to construct Recharts score evolution timeline
+  const getLineChartData = (sec: SecretaryProfile | undefined) => {
+    if (!sec) return [];
+
+    if (sec.scoreHistory && sec.scoreHistory.length >= 2) {
+      return sec.scoreHistory.map((pt, idx) => ({
+        sessionName: pt.sessionName || `Treino ${idx + 1}`,
+        date: pt.date || 'Recente',
+        pontuacao: pt.score,
+        meta: 800,
+        regra1: pt.rule1 ?? sec.ruleScores.rule1,
+        regra2: pt.rule2 ?? sec.ruleScores.rule2,
+        regra3: pt.rule3 ?? sec.ruleScores.rule3,
+        regra4: pt.rule4 ?? sec.ruleScores.rule4,
+      }));
+    }
+
+    const current = sec.totalScore;
+    const p1 = Math.min(Math.round(current * 0.35), 250);
+    const p2 = Math.min(Math.round(current * 0.65), 550);
+    const p3 = Math.min(Math.round(current * 0.85), 720);
+
+    return [
+      {
+        sessionName: 'Avaliação Inicial',
+        date: 'Sessão 1',
+        pontuacao: p1,
+        meta: 800,
+        regra1: Math.round(sec.ruleScores.rule1 * 0.4),
+        regra2: Math.round(sec.ruleScores.rule2 * 0.35),
+        regra3: Math.round(sec.ruleScores.rule3 * 0.5),
+        regra4: Math.round(sec.ruleScores.rule4 * 0.4),
+      },
+      {
+        sessionName: 'Treino Módulo 1',
+        date: 'Sessão 2',
+        pontuacao: p2,
+        meta: 800,
+        regra1: Math.round(sec.ruleScores.rule1 * 0.7),
+        regra2: Math.round(sec.ruleScores.rule2 * 0.6),
+        regra3: Math.round(sec.ruleScores.rule3 * 0.75),
+        regra4: Math.round(sec.ruleScores.rule4 * 0.65),
+      },
+      {
+        sessionName: 'Treino Módulo 2',
+        date: 'Sessão 3',
+        pontuacao: p3,
+        meta: 800,
+        regra1: Math.round(sec.ruleScores.rule1 * 0.88),
+        regra2: Math.round(sec.ruleScores.rule2 * 0.8),
+        regra3: Math.round(sec.ruleScores.rule3 * 0.9),
+        regra4: Math.round(sec.ruleScores.rule4 * 0.85),
+      },
+      {
+        sessionName: 'Simulação Atual',
+        date: sec.lastActive || 'Hoje',
+        pontuacao: current,
+        meta: 800,
+        regra1: sec.ruleScores.rule1,
+        regra2: sec.ruleScores.rule2,
+        regra3: sec.ruleScores.rule3,
+        regra4: sec.ruleScores.rule4,
+      },
+    ];
+  };
+
+  const lineChartData = getLineChartData(selectedSecForChart);
 
   const filteredSuggestions = suggestions.filter((s) => {
     const matchesClinic = selectedClinicFilter === 'all' || s.clinicId === selectedClinicFilter;
@@ -319,6 +396,192 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
               </div>
             ))}
           </div>
+        </div>
+      </div>
+
+      {/* SECTION: LINE CHART - EVOLUTION OF SCORE OVER TIME FOR EACH SECRETARY */}
+      <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-6">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+          <div>
+            <div className="flex items-center gap-2">
+              <div className="p-2 rounded-xl bg-emerald-100 text-emerald-700">
+                <TrendingUp className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-lg font-bold text-slate-900">
+                  Evolução de Pontuação ao Longo do Tempo (Recharts)
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Histórico e curva de aprendizado por secretária em cada rodada de simulação
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Secretary Selector & Details Toggle */}
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200 text-xs">
+              <span className="text-slate-600 font-bold">Secretária:</span>
+              <select
+                value={selectedSecForChart?.id || ''}
+                onChange={(e) => setLineChartSecId(e.target.value)}
+                className="bg-white font-bold text-slate-900 px-2.5 py-1 rounded-lg border border-slate-200 cursor-pointer focus:outline-none"
+              >
+                {filteredSecretaries.map((sec) => (
+                  <option key={sec.id} value={sec.id}>
+                    {sec.name} ({sec.totalScore} pts)
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowRuleBreakdownLines(!showRuleBreakdownLines)}
+              className={`px-3 py-2 rounded-xl text-xs font-bold transition-all border ${
+                showRuleBreakdownLines
+                  ? 'bg-purple-600 text-white border-purple-600 shadow-sm'
+                  : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+              }`}
+            >
+              {showRuleBreakdownLines ? 'Ocultar Linhas de Regras' : 'Exibir Linhas de Regras (R1-R4)'}
+            </button>
+          </div>
+        </div>
+
+        {/* Selected Secretary Info Header */}
+        {selectedSecForChart && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-200/80">
+            <div className="flex items-center gap-3">
+              <img
+                src={selectedSecForChart.avatar}
+                alt={selectedSecForChart.name}
+                className="w-11 h-11 rounded-full object-cover border-2 border-emerald-500 shadow-sm shrink-0"
+              />
+              <div className="truncate">
+                <h4 className="font-extrabold text-slate-900 text-sm truncate">{selectedSecForChart.name}</h4>
+                <span className="text-xs text-slate-500 block truncate">{selectedSecForChart.role}</span>
+              </div>
+            </div>
+
+            <div className="bg-white p-3 rounded-xl border border-slate-200 flex flex-col justify-center">
+              <span className="text-[10px] text-slate-500 font-bold uppercase">Pontuação Atual</span>
+              <div className="text-lg font-extrabold text-slate-900 flex items-baseline gap-1 mt-0.5">
+                <span className="text-emerald-600">{selectedSecForChart.totalScore}</span>
+                <span className="text-xs font-semibold text-slate-400">/ 1000 pts</span>
+              </div>
+            </div>
+
+            <div className="bg-white p-3 rounded-xl border border-slate-200 flex flex-col justify-center">
+              <span className="text-[10px] text-slate-500 font-bold uppercase">Selo do Nível</span>
+              <div className="text-xs font-extrabold text-slate-800 mt-0.5">
+                {selectedSecForChart.badge}
+              </div>
+            </div>
+
+            <div className="bg-white p-3 rounded-xl border border-slate-200 flex flex-col justify-center">
+              <span className="text-[10px] text-slate-500 font-bold uppercase">Status de Treinamento</span>
+              <div className="mt-0.5">
+                <span
+                  className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase ${
+                    selectedSecForChart.status === 'Pronta'
+                      ? 'bg-emerald-100 text-emerald-800'
+                      : selectedSecForChart.status === 'Precisa Atenção'
+                      ? 'bg-red-100 text-red-800'
+                      : 'bg-amber-100 text-amber-800'
+                  }`}
+                >
+                  {selectedSecForChart.status}
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Recharts LineChart Canvas */}
+        <div className="h-72 w-full pt-1">
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart data={lineChartData} margin={{ top: 15, right: 25, left: -10, bottom: 5 }}>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+              <XAxis dataKey="sessionName" tick={{ fontSize: 11, fill: '#64748b' }} />
+              <YAxis
+                yAxisId="left"
+                domain={[0, 1000]}
+                tick={{ fontSize: 11, fill: '#64748b' }}
+                unit=" pts"
+              />
+              {showRuleBreakdownLines && (
+                <YAxis
+                  yAxisId="right"
+                  orientation="right"
+                  domain={[0, 100]}
+                  tick={{ fontSize: 11, fill: '#94a3b8' }}
+                  unit="%"
+                />
+              )}
+              <Tooltip
+                content={({ active, payload, label }: any) => {
+                  if (active && payload && payload.length) {
+                    const data = payload[0].payload;
+                    return (
+                      <div className="bg-slate-900 text-white p-3.5 rounded-2xl shadow-xl border border-slate-700 text-xs space-y-2">
+                        <div className="flex items-center justify-between gap-4 border-b border-slate-800 pb-1.5">
+                          <span className="font-bold text-emerald-400">{label}</span>
+                          <span className="text-[10px] text-slate-400">{data.date}</span>
+                        </div>
+                        <div className="flex items-center justify-between gap-3 text-sm font-extrabold">
+                          <span className="text-slate-300">Pontuação Total:</span>
+                          <span className="text-emerald-400">{data.pontuacao} pts</span>
+                        </div>
+                        <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] pt-1.5 border-t border-slate-800/80 text-slate-300">
+                          <div>R1 (Linguagem): <strong className="text-emerald-300">{data.regra1}%</strong></div>
+                          <div>R2 (Valor/Preço): <strong className="text-amber-300">{data.regra2}%</strong></div>
+                          <div>R3 (Exame Clínico): <strong className="text-blue-300">{data.regra3}%</strong></div>
+                          <div>R4 (CTA Agenda): <strong className="text-purple-300">{data.regra4}%</strong></div>
+                        </div>
+                      </div>
+                    );
+                  }
+                  return null;
+                }}
+              />
+              <Legend wrapperStyle={{ paddingTop: '10px', fontSize: '12px' }} />
+
+              {/* Main Score Evolution Line */}
+              <Line
+                yAxisId="left"
+                type="monotone"
+                dataKey="pontuacao"
+                name="Pontuação Total (pts)"
+                stroke="#10b981"
+                strokeWidth={3.5}
+                dot={{ r: 6, fill: '#10b981', stroke: '#ffffff', strokeWidth: 2 }}
+                activeDot={{ r: 8, stroke: '#059669', strokeWidth: 3 }}
+              />
+
+              {/* Target Benchmark Line */}
+              <Line
+                yAxisId="left"
+                type="monotone"
+                dataKey="meta"
+                name="Meta de Aprovação (800 pts)"
+                stroke="#94a3b8"
+                strokeDasharray="5 5"
+                strokeWidth={2}
+                dot={false}
+              />
+
+              {/* Optional 4 Golden Rules Breakdown Lines */}
+              {showRuleBreakdownLines && (
+                <>
+                  <Line yAxisId="right" type="monotone" dataKey="regra1" name="Regra 1 (Linguagem %)" stroke="#059669" strokeWidth={2} dot={false} />
+                  <Line yAxisId="right" type="monotone" dataKey="regra2" name="Regra 2 (Valor %)" stroke="#d97706" strokeWidth={2} dot={false} />
+                  <Line yAxisId="right" type="monotone" dataKey="regra3" name="Regra 3 (Exame %)" stroke="#2563eb" strokeWidth={2} dot={false} />
+                  <Line yAxisId="right" type="monotone" dataKey="regra4" name="Regra 4 (CTA Agenda %)" stroke="#9333ea" strokeWidth={2} dot={false} />
+                </>
+              )}
+            </LineChart>
+          </ResponsiveContainer>
         </div>
       </div>
 

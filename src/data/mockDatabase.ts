@@ -2,12 +2,21 @@ import { Clinic, SecretaryProfile, ImprovementSuggestion, AppUser } from '../typ
 
 export const INITIAL_USERS: AppUser[] = [
   {
+    id: 'u_romulo',
+    email: 'romulochaves77@gmail.com',
+    password: '123',
+    name: 'Rômulo Chaves (Gestor Master)',
+    role: 'SUPER_ADMIN',
+    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
+    createdAt: '2026-07-27',
+  },
+  {
     id: 'u_master',
     email: 'admin@odontoia.com.br',
     password: 'admin',
     name: 'Super Admin System Master',
     role: 'SUPER_ADMIN',
-    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
+    avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
     createdAt: '2026-07-27',
   },
   {
