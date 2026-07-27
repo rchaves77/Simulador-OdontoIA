@@ -1,5 +1,6 @@
 import React from 'react';
 import { 
+  Home,
   Sparkles, 
   BookOpen, 
   MessageSquareCode, 
@@ -19,8 +20,8 @@ import {
 import { UserStats, Clinic, SecretaryProfile, AppUser } from '../types';
 
 interface HeaderProps {
-  activeTab: 'theory' | 'simulator' | 'gamification' | 'manager' | 'assistant';
-  setActiveTab: (tab: 'theory' | 'simulator' | 'gamification' | 'manager' | 'assistant') => void;
+  activeTab: 'home' | 'theory' | 'simulator' | 'gamification' | 'manager' | 'assistant';
+  setActiveTab: (tab: 'home' | 'theory' | 'simulator' | 'gamification' | 'manager' | 'assistant') => void;
   userStats: UserStats;
   clinics: Clinic[];
   secretaries: SecretaryProfile[];
@@ -165,6 +166,18 @@ export const Header: React.FC<HeaderProps> = ({
       {/* Navigation Tabs */}
       <div className="bg-slate-950 border-t border-slate-800/80">
         <div className="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 flex items-center overflow-x-auto no-scrollbar py-1">
+          <button
+            onClick={() => setActiveTab('home')}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${
+              activeTab === 'home'
+                ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20'
+                : 'text-slate-300 hover:text-white hover:bg-slate-900'
+            }`}
+          >
+            <Home className="w-4 h-4" />
+            <span>Apresentação & Dores do Gestor</span>
+          </button>
+
           <button
             onClick={() => setActiveTab('theory')}
             className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all ${

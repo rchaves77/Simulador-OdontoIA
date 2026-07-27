@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Header } from './components/Header';
+import { HomePage } from './components/HomePage';
 import { TheoryModule } from './components/TheoryModule';
 import { WhatsAppSimulator } from './components/WhatsAppSimulator';
 import { GamificationView } from './components/GamificationView';
@@ -23,8 +24,8 @@ import {
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<
-    'theory' | 'simulator' | 'gamification' | 'manager' | 'assistant'
-  >('theory');
+    'home' | 'theory' | 'simulator' | 'gamification' | 'manager' | 'assistant'
+  >('home');
 
   // Persistence State for Users, Clinics, Secretaries, Suggestions
   const [users, setUsers] = useState<AppUser[]>(() => {
@@ -366,6 +367,13 @@ export default function App() {
 
       {/* Main Content Body */}
       <main className="flex-1 p-4 sm:p-6 lg:p-8">
+        {activeTab === 'home' && (
+          <HomePage
+            onEnterSystem={(tab) => setActiveTab(tab || 'simulator')}
+            onOpenLoginModal={() => setIsLoginModalOpen(true)}
+          />
+        )}
+
         {activeTab === 'theory' && (
           <TheoryModule onStartSimulation={() => setActiveTab('simulator')} />
         )}
@@ -440,6 +448,9 @@ export default function App() {
         <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
           <p>© 2026 Simulador OdontoIA — Sistema Multiclínico de Treinamento e Análise por IA - Desenvolvido por Rômulo Chaves</p>
           <div className="flex items-center gap-4 text-slate-400">
+            <button onClick={() => setActiveTab('home')} className="hover:text-emerald-400">
+              Apresentação
+            </button>
             <button onClick={() => setActiveTab('theory')} className="hover:text-emerald-400">
               4 Regras de Ouro
             </button>
