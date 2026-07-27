@@ -74,7 +74,7 @@ export const Header: React.FC<HeaderProps> = ({
               </span>
             </div>
             <p className="text-xs text-slate-400">
-              Treinamento de Atendimento & Painel do Gestor (Odonto, Fisio, Psico)
+              Treinamento de Atendimento & Painel do Gestor (Odonto, Fisio, Fono, Med, Psico)
             </p>
           </div>
         </div>
@@ -82,25 +82,34 @@ export const Header: React.FC<HeaderProps> = ({
         {/* Clinic & Secretary Selectors & Management */}
         <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs">
           {/* Clinic Selector */}
-          <div className="flex items-center gap-1.5 bg-slate-800/90 px-3 py-1.5 rounded-xl border border-slate-700/80">
-            <Building2 className="w-3.5 h-3.5 text-emerald-400" />
-            <select
-              value={activeClinicId}
-              onChange={(e) => {
-                const newClinicId = e.target.value;
-                const firstSec = secretaries.find((s) => s.clinicId === newClinicId) || secretaries[0];
-                onSelectClinicAndSecretary(newClinicId, firstSec ? firstSec.id : activeSecretaryId);
-              }}
-              className="bg-transparent text-white font-medium focus:outline-none cursor-pointer border-none text-xs"
-              title="Alternar Clínica"
-            >
-              {clinics.map((c) => (
-                <option key={c.id} value={c.id} className="bg-slate-900 text-white">
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </div>
+          {currentUser && currentUser.role !== 'SUPER_ADMIN' ? (
+            <div className="flex items-center gap-1.5 bg-slate-800/90 px-3 py-1.5 rounded-xl border border-slate-700/80">
+              <Building2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+              <span className="text-white font-semibold text-xs truncate max-w-[160px]">
+                {currentClinic?.name || 'Sua Clínica'}
+              </span>
+            </div>
+          ) : (
+            <div className="flex items-center gap-1.5 bg-slate-800/90 px-3 py-1.5 rounded-xl border border-slate-700/80">
+              <Building2 className="w-3.5 h-3.5 text-emerald-400" />
+              <select
+                value={activeClinicId}
+                onChange={(e) => {
+                  const newClinicId = e.target.value;
+                  const firstSec = secretaries.find((s) => s.clinicId === newClinicId) || secretaries[0];
+                  onSelectClinicAndSecretary(newClinicId, firstSec ? firstSec.id : activeSecretaryId);
+                }}
+                className="bg-transparent text-white font-medium focus:outline-none cursor-pointer border-none text-xs"
+                title="Alternar Clínica"
+              >
+                {clinics.map((c) => (
+                  <option key={c.id} value={c.id} className="bg-slate-900 text-white">
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           {/* Secretary Selector */}
           <div className="flex items-center gap-1.5 bg-slate-800/90 px-3 py-1.5 rounded-xl border border-slate-700/80">

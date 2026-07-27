@@ -65,54 +65,6 @@ Fico no aguardo do retorno!`;
 
   return (
     <div className="space-y-12 max-w-7xl mx-auto pb-12">
-      {/* LOGGED IN USER WELCOME BANNER */}
-      {currentUser && (
-        <div className="bg-emerald-900 text-white p-5 rounded-2xl border border-emerald-700 shadow-lg flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-emerald-500 text-slate-950 font-extrabold flex items-center justify-center text-sm border-2 border-white shadow-sm shrink-0">
-              {currentUser.name.charAt(0)}
-            </div>
-            <div>
-              <h3 className="font-extrabold text-white text-sm">
-                Sessão Ativa: {currentUser.name}
-              </h3>
-              <p className="text-xs text-emerald-200">
-                Você já está logado no sistema como <strong className="text-white">{currentUser.role === 'SUPER_ADMIN' ? 'Gestor Master' : currentUser.role === 'CLINIC_OWNER' ? 'Dono de Clínica' : 'Secretária'}</strong>.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-            {(currentUser.role === 'SUPER_ADMIN' || currentUser.role === 'CLINIC_OWNER') && (
-              <button
-                onClick={() => onEnterSystem('manager')}
-                className="flex-1 sm:flex-initial px-4 py-2 bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-extrabold text-xs rounded-xl transition-all shadow-md flex items-center justify-center gap-1.5"
-              >
-                <BarChart3 className="w-4 h-4" />
-                <span>Painel do Gestor</span>
-              </button>
-            )}
-            <button
-              onClick={() => onEnterSystem('simulator')}
-              className="flex-1 sm:flex-initial px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs rounded-xl border border-slate-600 transition-all flex items-center justify-center gap-1.5"
-            >
-              <Zap className="w-4 h-4 text-amber-400" />
-              <span>Simulador</span>
-            </button>
-            {onLogout && (
-              <button
-                onClick={onLogout}
-                className="px-3 py-2 bg-red-500/20 hover:bg-red-500/30 text-red-200 hover:text-white font-bold text-xs rounded-xl border border-red-500/40 transition-all flex items-center justify-center gap-1"
-                title="Encerrar sessão atual"
-              >
-                <LogOut className="w-3.5 h-3.5 text-red-300" />
-                <span>Sair</span>
-              </button>
-            )}
-          </div>
-        </div>
-      )}
-
       {/* HERO SECTION */}
       <section className="relative overflow-hidden rounded-3xl bg-slate-900 text-white p-8 sm:p-12 border border-slate-800 shadow-2xl">
         <div className="absolute -top-24 -right-24 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>
